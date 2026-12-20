@@ -4,6 +4,7 @@ import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { FieldWrapper, SelectInput, TextArea, TextInput } from '../ui/FormField';
+import { DatePicker } from '../ui/DatePicker';
 import { useDataStore } from '../../store/dataStore';
 import { useToast } from '../ui/Toast';
 import { isValidUrlOptional } from '../../lib/clientRules';
@@ -250,11 +251,11 @@ export function ScheduleVideoModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <FieldWrapper id="sch-date" label="Publishing Date" required>
-            <TextInput
+            <DatePicker
               id="sch-date"
-              type="date"
+              required
               value={publishDate}
-              onChange={(e) => setPublishDate(e.target.value)}
+              onChange={setPublishDate}
             />
           </FieldWrapper>
           <FieldWrapper id="sch-time" label="Publishing Time" required>

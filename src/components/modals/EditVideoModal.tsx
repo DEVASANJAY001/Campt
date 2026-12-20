@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { FieldWrapper, TextArea, TextInput } from '../ui/FormField';
+import { DatePicker } from '../ui/DatePicker';
 import { useDataStore } from '../../store/dataStore';
 import { useToast } from '../ui/Toast';
 import { rupeesToPaise } from '../../lib/money';
@@ -180,26 +181,24 @@ export function EditVideoModal({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <FieldWrapper id="ev-rec" label="Received">
-            <TextInput
+            <DatePicker
               id="ev-rec"
-              type="date"
               value={values.receivedDate}
-              onChange={(e) => setValues((p) => (p ? { ...p, receivedDate: e.target.value } : p))}
+              onChange={(d) => setValues((p) => (p ? { ...p, receivedDate: d } : p))}
             />
           </FieldWrapper>
           <FieldWrapper id="ev-dl" label="Deadline">
-            <TextInput
+            <DatePicker
               id="ev-dl"
-              type="date"
               value={values.deadline}
-              onChange={(e) => setValues((p) => (p ? { ...p, deadline: e.target.value } : p))}
+              onChange={(d) => setValues((p) => (p ? { ...p, deadline: d } : p))}
             />
           </FieldWrapper>
           <FieldWrapper id="ev-start" label="Editing Started">
-            <TextInput id="ev-start" type="date" value={editingStartedAt} onChange={(e) => setEditingStartedAt(e.target.value)} />
+            <DatePicker id="ev-start" value={editingStartedAt} onChange={setEditingStartedAt} />
           </FieldWrapper>
           <FieldWrapper id="ev-comp" label="Edit Completed">
-            <TextInput id="ev-comp" type="date" value={editingCompletedAt} onChange={(e) => setEditingCompletedAt(e.target.value)} />
+            <DatePicker id="ev-comp" value={editingCompletedAt} onChange={setEditingCompletedAt} />
           </FieldWrapper>
         </div>
 
@@ -241,19 +240,17 @@ export function EditVideoModal({
             />
           </FieldWrapper>
           <FieldWrapper id="ev-sched" label="Scheduled Publish Date">
-            <TextInput
+            <DatePicker
               id="ev-sched"
-              type="date"
               value={values.scheduledPublishDate}
-              onChange={(e) => setValues((p) => (p ? { ...p, scheduledPublishDate: e.target.value } : p))}
+              onChange={(d) => setValues((p) => (p ? { ...p, scheduledPublishDate: d } : p))}
             />
           </FieldWrapper>
           <FieldWrapper id="ev-pub" label="Published Date">
-            <TextInput
+            <DatePicker
               id="ev-pub"
-              type="date"
               value={values.publishedDate}
-              onChange={(e) => setValues((p) => (p ? { ...p, publishedDate: e.target.value } : p))}
+              onChange={(d) => setValues((p) => (p ? { ...p, publishedDate: d } : p))}
             />
           </FieldWrapper>
         </div>

@@ -24,7 +24,8 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
-import { FieldWrapper, TextArea, TextInput } from '../../components/ui/FormField';
+import { FieldWrapper, TextArea } from '../../components/ui/FormField';
+import { DatePicker } from '../../components/ui/DatePicker';
 import { useToast } from '../../components/ui/Toast';
 import { cn } from '../../lib/cn';
 
@@ -440,7 +441,7 @@ export function PortalCalendarPage() {
             </FieldWrapper>
           )}
           <FieldWrapper id="req-date" label="Preferred Publish Date" required>
-            <TextInput id="req-date" type="date" value={reqDate} onChange={(e) => setReqDate(e.target.value)} required />
+            <DatePicker id="req-date" required value={reqDate} onChange={setReqDate} />
           </FieldWrapper>
           <FieldWrapper id="req-reason" label="Reason / Notes" required>
             <TextArea

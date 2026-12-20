@@ -4,6 +4,7 @@ import { Save, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { FieldWrapper, SelectInput, TextArea, TextInput } from '../ui/FormField';
+import { DatePicker } from '../ui/DatePicker';
 import { useDataStore } from '../../store/dataStore';
 import { useToast } from '../ui/Toast';
 import { formatINR, rupeesToPaise } from '../../lib/money';
@@ -349,19 +350,19 @@ export function AddVideoModal({ open, onClose, defaultClientId, onCreated }: Pro
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FieldWrapper id="vid-received" label="Received Date" required error={errors.receivedDate}>
-              <TextInput
+              <DatePicker
                 id="vid-received"
-                type="date"
+                required
                 value={values.receivedDate}
-                onChange={(e) => setValues((p) => ({ ...p, receivedDate: e.target.value }))}
+                onChange={(d) => setValues((p) => ({ ...p, receivedDate: d }))}
               />
             </FieldWrapper>
             <FieldWrapper id="vid-deadline" label="Editing Deadline" required error={errors.deadline}>
-              <TextInput
+              <DatePicker
                 id="vid-deadline"
-                type="date"
+                required
                 value={values.deadline}
-                onChange={(e) => setValues((p) => ({ ...p, deadline: e.target.value }))}
+                onChange={(d) => setValues((p) => ({ ...p, deadline: d }))}
                 error={Boolean(errors.deadline)}
               />
             </FieldWrapper>
@@ -495,19 +496,17 @@ export function AddVideoModal({ open, onClose, defaultClientId, onCreated }: Pro
               />
             </FieldWrapper>
             <FieldWrapper id="vid-sched" label="Scheduled Publish Date">
-              <TextInput
+              <DatePicker
                 id="vid-sched"
-                type="date"
                 value={values.scheduledPublishDate}
-                onChange={(e) => setValues((p) => ({ ...p, scheduledPublishDate: e.target.value }))}
+                onChange={(d) => setValues((p) => ({ ...p, scheduledPublishDate: d }))}
               />
             </FieldWrapper>
             <FieldWrapper id="vid-pub" label="Published Date">
-              <TextInput
+              <DatePicker
                 id="vid-pub"
-                type="date"
                 value={values.publishedDate}
-                onChange={(e) => setValues((p) => ({ ...p, publishedDate: e.target.value }))}
+                onChange={(d) => setValues((p) => ({ ...p, publishedDate: d }))}
               />
             </FieldWrapper>
           </div>

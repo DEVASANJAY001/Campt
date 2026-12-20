@@ -121,6 +121,64 @@
   border-radius: 10px;
 }
 
+/* Subtle studio auth backdrop animations (disabled for reduced motion) */
+@keyframes auth-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(28px, -18px, 0) scale(1.06); }
+}
+
+@keyframes auth-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-24px, 22px, 0) scale(1.05); }
+}
+
+@keyframes auth-float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+@keyframes auth-float-alt {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 9px, 0); }
+}
+
+.auth-orb-a {
+  animation: auth-drift-a 16s ease-in-out infinite;
+}
+
+.auth-orb-b {
+  animation: auth-drift-b 20s ease-in-out infinite;
+}
+
+.auth-float-1 {
+  animation: auth-float-slow 7.5s ease-in-out infinite;
+}
+
+.auth-float-2 {
+  animation: auth-float-alt 9s ease-in-out infinite;
+}
+
+.auth-float-3 {
+  animation: auth-float-slow 10.5s ease-in-out infinite 0.8s;
+}
+
+.auth-dot-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--text-muted) 26%, transparent) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-orb-a,
+  .auth-orb-b,
+  .auth-float-1,
+  .auth-float-2,
+  .auth-float-3 {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

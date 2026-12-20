@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
 import { FieldWrapper, SelectInput, TextArea, TextInput } from '../../components/ui/FormField';
+import { DatePicker } from '../../components/ui/DatePicker';
 import { useToast } from '../../components/ui/Toast';
 
 export function PortalPaymentsPage() {
@@ -242,7 +243,7 @@ export function PortalPaymentsPage() {
               />
             </FieldWrapper>
             <FieldWrapper id="pay-date" label="Payment Date" required>
-              <TextInput id="pay-date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
+              <DatePicker id="pay-date" required value={paymentDate} onChange={setPaymentDate} />
             </FieldWrapper>
           </div>
 

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { FieldWrapper, SelectInput, TextInput } from '../ui/FormField';
+import { DatePicker } from '../ui/DatePicker';
 import { useDataStore } from '../../store/dataStore';
 import { useToast } from '../ui/Toast';
 import { formatINR, rupeesToPaise } from '../../lib/money';
@@ -197,11 +198,11 @@ export function RecordPaymentModal({ open, onClose, defaultInvoiceId }: Props) {
             />
           </FieldWrapper>
           <FieldWrapper id="pay-date" label="Payment Date" required>
-            <TextInput
+            <DatePicker
               id="pay-date"
-              type="date"
+              required
               value={paymentDate}
-              onChange={(e) => setPaymentDate(e.target.value)}
+              onChange={setPaymentDate}
             />
           </FieldWrapper>
           <FieldWrapper id="pay-method" label="Payment Method">

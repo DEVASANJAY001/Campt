@@ -4,6 +4,7 @@ import { AlertTriangle, ShieldCheck, Plus, Trash2, Sparkles } from 'lucide-react
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { FieldWrapper, SelectInput, TextInput } from '../ui/FormField';
+import { DatePicker } from '../ui/DatePicker';
 import { Badge } from '../ui/Badge';
 import { useDataStore } from '../../store/dataStore';
 import { useToast } from '../ui/Toast';
@@ -231,10 +232,10 @@ export function AutoGenerateInvoiceModal({
             </SelectInput>
           </FieldWrapper>
           <FieldWrapper id="auto-ps" label="Cycle Start" required>
-            <TextInput id="auto-ps" type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} />
+            <DatePicker id="auto-ps" required value={periodStart} onChange={setPeriodStart} />
           </FieldWrapper>
           <FieldWrapper id="auto-pe" label="Cycle End" required>
-            <TextInput id="auto-pe" type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} />
+            <DatePicker id="auto-pe" required value={periodEnd} onChange={setPeriodEnd} />
           </FieldWrapper>
         </div>
 

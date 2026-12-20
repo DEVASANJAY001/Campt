@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { FieldWrapper, SelectInput, TextArea, TextInput } from '../ui/FormField';
+import { DatePicker } from '../ui/DatePicker';
 import { formatINR, rupeesToPaise } from '../../lib/money';
 import type { ClientFormValues, ClientValidationErrors } from '../../lib/clientRules';
 import type { AccountStatus, ServiceItem } from '../../types/domain';
@@ -257,11 +258,11 @@ export function ClientFormFields({
       {/* Billing Cycle & Terms */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <FieldWrapper id={`${idPrefix}-start`} label="Start Date" required error={errors.serviceStartDate}>
-          <TextInput
+          <DatePicker
             id={`${idPrefix}-start`}
-            type="date"
+            required
             value={values.serviceStartDate}
-            onChange={(e) => onChange({ serviceStartDate: e.target.value })}
+            onChange={(d) => onChange({ serviceStartDate: d })}
             error={Boolean(errors.serviceStartDate)}
           />
         </FieldWrapper>

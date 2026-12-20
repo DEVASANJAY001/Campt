@@ -7,6 +7,7 @@ import { submitClientFootage } from '../../services/clientPortalService';
 import { isValidUrlOptional } from '../../lib/clientRules';
 import { Button } from '../../components/ui/Button';
 import { FieldWrapper, TextArea, TextInput } from '../../components/ui/FormField';
+import { DatePicker } from '../../components/ui/DatePicker';
 import { useToast } from '../../components/ui/Toast';
 
 export function PortalSubmitFootagePage() {
@@ -84,7 +85,7 @@ export function PortalSubmitFootagePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <FieldWrapper id="sub-dl" label="Expected Deadline" required>
-            <TextInput id="sub-dl" type="date" required value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+            <DatePicker id="sub-dl" required value={deadline} onChange={setDeadline} />
           </FieldWrapper>
           <FieldWrapper id="sub-ref" label="Reference Video Link (Optional)">
             <TextInput id="sub-ref" type="url" value={referenceUrl} onChange={(e) => setReferenceUrl(e.target.value)} placeholder="https://youtube.com/..." />

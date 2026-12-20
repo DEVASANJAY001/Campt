@@ -5,6 +5,7 @@ import { getFirebaseServices } from '../../lib/firebase';
 import { useAuthRole } from '../../store/authRoleStore';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
+import { AuthBackdrop } from '../../components/auth/AuthBackdrop';
 
 export function AccountPendingPage() {
   const { firebaseUser, refreshAccount } = useAuthRole();
@@ -40,8 +41,8 @@ export function AccountPendingPage() {
   };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[var(--bg-canvas)] p-4">
-      <div className="w-full max-w-md card-surface p-6 sm:p-7 space-y-5">
+    <AuthBackdrop>
+      <div className="w-full max-w-md card-surface p-6 sm:p-7 space-y-5 shadow-lg">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
             <Clock className="h-5 w-5" aria-hidden="true" />
@@ -96,6 +97,6 @@ export function AccountPendingPage() {
           </Button>
         </div>
       </div>
-    </div>
+    </AuthBackdrop>
   );
 }

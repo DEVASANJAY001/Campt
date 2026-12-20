@@ -3,6 +3,7 @@ import { LogOut, ShieldAlert } from 'lucide-react';
 import { getFirebaseServices } from '../../lib/firebase';
 import { useAuthRole } from '../../store/authRoleStore';
 import { Button } from '../../components/ui/Button';
+import { AuthBackdrop } from '../../components/auth/AuthBackdrop';
 
 export function AccessDeniedPage() {
   const { firebaseUser } = useAuthRole();
@@ -13,8 +14,8 @@ export function AccessDeniedPage() {
   };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[var(--bg-canvas)] p-4">
-      <div className="w-full max-w-md card-surface p-6 sm:p-7 space-y-5">
+    <AuthBackdrop>
+      <div className="w-full max-w-md card-surface p-6 sm:p-7 space-y-5 shadow-lg">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]">
             <ShieldAlert className="h-5 w-5" aria-hidden="true" />
@@ -38,6 +39,6 @@ export function AccessDeniedPage() {
           Sign Out
         </Button>
       </div>
-    </div>
+    </AuthBackdrop>
   );
 }

@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { FieldWrapper, SelectInput, TextArea, TextInput } from '../ui/FormField';
+import { DatePicker } from '../ui/DatePicker';
 import { useDataStore } from '../../store/dataStore';
 import { useToast } from '../ui/Toast';
 import { calculateInvoiceTotals, calculateLineTotalPaise, formatINR, rupeesToPaise } from '../../lib/money';
@@ -212,16 +213,16 @@ export function CreateInvoiceModal({ open, onClose, defaultClientId }: Props) {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <FieldWrapper id="inv-ps" label="Period Start">
-            <TextInput id="inv-ps" type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} />
+            <DatePicker id="inv-ps" value={periodStart} onChange={setPeriodStart} />
           </FieldWrapper>
           <FieldWrapper id="inv-pe" label="Period End">
-            <TextInput id="inv-pe" type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} />
+            <DatePicker id="inv-pe" value={periodEnd} onChange={setPeriodEnd} />
           </FieldWrapper>
           <FieldWrapper id="inv-issue" label="Issue Date">
-            <TextInput id="inv-issue" type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} />
+            <DatePicker id="inv-issue" value={issueDate} onChange={setIssueDate} />
           </FieldWrapper>
           <FieldWrapper id="inv-due" label="Due Date">
-            <TextInput id="inv-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            <DatePicker id="inv-due" value={dueDate} onChange={setDueDate} />
           </FieldWrapper>
         </div>
 
