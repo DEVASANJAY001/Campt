@@ -1,0 +1,267 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Identity & Role Helpers (null-safe; single source of truth: users/{uid})
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userData() {
+      return get(userDocPath()).data;
+    }
+
+    function hasAdminClaim() {
+      return request.auth.token.get('role', '') == 'admin';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        hasAdminClaim() ||
+        (hasUserDoc() && userData().get('role', '') == 'admin')
+      );
+    }
+
+    function isActiveClient() {
+      return isSignedIn() &&
+        hasUserDoc() &&
+        userData().get('role', '') == 'client' &&
+        userData().get('isActive', false) == true &&
+        userData().get('clientId', '') != '';
+    }
+
+    function myClientId() {
+      return userData().get('clientId', '');
+    }
+
+    function isMyClient(clientId) {
+      return isActiveClient() && clientId == myClientId();
+    }
+
+    // -------------------------------------------------------------------------
+    // Default Deny — block any unlisted path
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Users & Portal Accounts
+    // Clients can NEVER change their own role, clientId, or isActive flag.
+    // -------------------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.get('role', 'pending') == 'pending' &&
+        request.resource.data.get('clientId', '') == '' &&
+        request.resource.data.get('isActive', false) == false
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Studio Settings (display info & payment instructions readable by active clients)
+    // -------------------------------------------------------------------------
+    match /settings/{docId} {
+      allow read: if isAdmin() || isActiveClient();
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Clients — strict per-client isolation; clients may edit only contact fields
+    // -------------------------------------------------------------------------
+    match /clients/{clientId} {
+      allow read: if isAdmin() || isMyClient(clientId);
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (
+        isMyClient(clientId) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'phone', 'youtubeChannelUrl', 'updatedAt'])
+      );
+      allow delete: if false;
+    }
+
+    match /clientPackages/{packageId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /services/{serviceId} {
+      allow read: if isAdmin() || isActiveClient();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Videos — strict client ownership + state-machine enforcement
+    // -------------------------------------------------------------------------
+    match /videos/{videoId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+
+      // Client footage submission: forced initial status & unbilled state
+      allow create: if isAdmin() || (
+        isMyClient(request.resource.data.get('clientId', '')) &&
+        request.resource.data.get('status', '') == 'received' &&
+        request.resource.data.get('billableEligibility', 'not_reviewed') == 'not_reviewed' &&
+        request.resource.data.get('billingStatus', 'unbilled') == 'unbilled' &&
+        request.resource.data.get('invoicedInvoiceId', '') == '' &&
+        request.resource.data.get('assignedEditor', 'Unassigned') == 'Unassigned' &&
+        request.resource.data.get('revisionCount', 0) == 0 &&
+        request.resource.data.get('editingRatePaise', 0) == 0 &&
+        request.resource.data.get('submittedByClient', false) == true
+      );
+
+      // Client may ONLY approve or request revision when video is 'awaiting_approval'
+      allow update: if isAdmin() || (
+        isMyClient(resource.data.get('clientId', '')) &&
+        resource.data.get('status', '') == 'awaiting_approval' &&
+        (
+          (
+            request.resource.data.get('status', '') == 'approved' &&
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'approvedAt', 'approvedBy', 'updatedAt'])
+          ) ||
+          (
+            request.resource.data.get('status', '') == 'revision_requested' &&
+            request.resource.data.get('revisionCount', 0) == resource.data.get('revisionCount', 0) + 1 &&
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'revisionCount', 'updatedAt'])
+          )
+        )
+      );
+
+      allow delete: if false;
+    }
+
+    match /contentCalendar/{eventId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /scheduleChangeRequests/{reqId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create: if isAdmin() || (
+        isMyClient(request.resource.data.get('clientId', '')) &&
+        request.resource.data.get('requestedByUid', '') == request.auth.uid &&
+        request.resource.data.get('status', '') == 'pending'
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // Revisions — client can ONLY create uncharged open requests for own videos
+    match /revisions/{revisionId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create: if isAdmin() || (
+        isMyClient(request.resource.data.get('clientId', '')) &&
+        request.resource.data.get('requestedByUid', '') == request.auth.uid &&
+        request.resource.data.get('isBillableExtra', false) == false &&
+        request.resource.data.get('extraChargePaise', 0) == 0 &&
+        request.resource.data.get('status', '') == 'open' &&
+        existsAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))) &&
+        getAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))).data.get('clientId', '') == myClientId()
+      );
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /videoActivityLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() || (
+        isActiveClient() &&
+        request.resource.data.get('action', '') in ['video_created', 'status_changed', 'revision_requested'] &&
+        existsAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))) &&
+        getAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))).data.get('clientId', '') == myClientId()
+      );
+      allow update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Financial Records — Clients CANNOT see draft invoices or modify billing
+    // -------------------------------------------------------------------------
+    match /invoices/{invoiceId} {
+      allow read: if isAdmin() || (
+        isMyClient(resource.data.get('clientId', '')) &&
+        resource.data.get('status', '') != 'draft'
+      );
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin() && resource.data.get('status', '') == 'draft';
+    }
+
+    match /invoiceItems/{itemId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /invoiceAdjustments/{adjId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Payments — clients may ONLY submit 'pending' manual payment references
+    // for their own non-draft, non-cancelled invoices.
+    match /payments/{paymentId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create: if isAdmin() || (
+        isMyClient(request.resource.data.get('clientId', '')) &&
+        request.resource.data.get('status', '') == 'pending' &&
+        request.resource.data.get('amountPaise', 0) > 0 &&
+        exists(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))) &&
+        get(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))).data.get('clientId', '') == myClientId() &&
+        get(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))).data.get('status', '') != 'draft' &&
+        get(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))).data.get('status', '') != 'cancelled'
+      );
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /receipts/{receiptId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /paymentReminders/{reminderId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /monthlyReports/{reportId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // Client In-App Notifications — client can only mark own as read
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || isMyClient(resource.data.get('clientId', ''));
+      allow create: if isAdmin() || isMyClient(request.resource.data.get('clientId', ''));
+      allow update: if isAdmin() || (
+        isMyClient(resource.data.get('clientId', '')) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /activityLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() || isActiveClient();
+      allow update, delete: if false;
+    }
+  }
+}

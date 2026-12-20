@@ -1,0 +1,64 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.get('role', '') == 'admin' ||
+        (hasUserDoc() && userDoc().get('role', '') == 'admin')
+      );
+    }
+
+    function isActiveClientOwner(clientId) {
+      return isSignedIn() &&
+        hasUserDoc() &&
+        userDoc().get('role', '') == 'client' &&
+        userDoc().get('isActive', false) == true &&
+        userDoc().get('clientId', '') == clientId;
+    }
+
+    // Deny everything by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Client-submitted raw footage: strict per-client isolation + type/size limits
+    match /client-footage/{clientId}/{fileName} {
+      allow read: if isAdmin() || isActiveClientOwner(clientId);
+      allow write: if (isAdmin() || isActiveClientOwner(clientId)) &&
+        request.resource.size <= 500 * 1024 * 1024 &&
+        (
+          request.resource.contentType.matches('video/.*') ||
+          request.resource.contentType.matches('image/.*') ||
+          request.resource.contentType == 'application/pdf' ||
+          request.resource.contentType == 'application/zip' ||
+          request.resource.contentType == 'application/x-zip-compressed'
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /branding/{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+
+    match /invoices/{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+
+    match /receipts/{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "firebase-firestore": {
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "computedHash": "930ab200c65154e594cd276aa6b76bc03b0d59473f9b2e96790fa8d1dedad998",
+      "skillPath": "skills/firebase-firestore/SKILL.md",
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
+    },
+    "first-principles-thinking": {
+      "commit": "f089cb3286071199e84118dee86b6d76aab032f1",
+      "computedHash": "197138021cb96aa4da68ec766d2e9a03c076ebc3faf69a4a6cc6bf8730fa1600",
+      "skillPath": ".agents/skills/first-principles-thinking/SKILL.md",
+      "source": "mindfold-ai/Trellis",
+      "sourceType": "github"
+    },
+    "planning": {
+      "commit": "adacb89b7b9b13248461ccf62fbca436fea90c1b",
+      "computedHash": "ecfc230d7735e614ced90b1ca0d3477969cac039237e6727e6c00eb9546eae2e",
+      "skillPath": "skills/planning/SKILL.md",
+      "source": "ryanthedev/code-foundations",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "8509e35047841af7ea840330e6b583047bdbb724",
+      "computedHash": "ce5be8f67d4be2a977c880b20817f18adbb2fbcf362fac7428764c9cd95fd7dc",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
