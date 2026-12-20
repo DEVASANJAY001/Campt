@@ -28,8 +28,10 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        hasAdminClaim() ||
-        (hasUserDoc() && userData().get('role', '') == 'admin')
+        (hasAdminClaim() && (!hasUserDoc() || userData().get('isActive', true) == true)) ||
+        (hasUserDoc() &&
+          userData().get('role', '') == 'admin' &&
+          userData().get('isActive', true) == true)
       );
     }
 
@@ -58,18 +60,45 @@ service cloud.firestore {
 
     // -------------------------------------------------------------------------
     // Users & Portal Accounts
-    // Clients can NEVER change their own role, clientId, or isActive flag.
+    // - Clients can NEVER change role, clientId, isActive, or isPrimaryAdmin.
+    // - Primary admin account CANNOT be demoted, deactivated, or deleted.
+    // - Revoked admins (isActive == false) lose access immediately.
     // -------------------------------------------------------------------------
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if isAdmin() || (
+      allow create: if (
+        isAdmin() && request.resource.data.get('isPrimaryAdmin', false) == false
+      ) || (
         isSignedIn() &&
         request.auth.uid == uid &&
-        request.resource.data.get('role', 'pending') == 'pending' &&
-        request.resource.data.get('clientId', '') == '' &&
-        request.resource.data.get('isActive', false) == false
+        request.resource.data.get('uid', '') == uid &&
+        request.resource.data.get('email', '') is string &&
+        request.resource.data.get('role', '') == 'pending' &&
+        request.resource.data.get('clientId', null) == '' &&
+        request.resource.data.get('isActive', null) == false &&
+        request.resource.data.get('isPrimaryAdmin', null) == false
       );
-      allow update, delete: if isAdmin();
+      allow update: if (
+        isAdmin() &&
+        // Protect primary admin from removal or deactivation
+        !(resource.data.get('isPrimaryAdmin', false) == true && request.resource.data.get('role', '') != 'admin') &&
+        !(resource.data.get('isPrimaryAdmin', false) == true && request.resource.data.get('isActive', true) == false) &&
+        // Prevent promoting another user to primary admin via frontend
+        request.resource.data.get('isPrimaryAdmin', false) == resource.data.get('isPrimaryAdmin', false)
+      ) || (
+        isSignedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['lastLoginAt', 'emailVerified', 'updatedAt'])
+      );
+      allow delete: if isAdmin() && resource.data.get('isPrimaryAdmin', false) != true;
+    }
+
+    // -------------------------------------------------------------------------
+    // Admin Invitations — Strictly Admin-Only (never readable by clients)
+    // -------------------------------------------------------------------------
+    match /adminInvitations/{invitationId} {
+      allow read, create, update, delete: if isAdmin();
     }
 
     // -------------------------------------------------------------------------

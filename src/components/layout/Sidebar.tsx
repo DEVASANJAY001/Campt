@@ -26,7 +26,7 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Overview',
-    items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard }],
+    items: [{ to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }],
   },
   {
     label: 'Operations',
@@ -116,7 +116,7 @@ export function Sidebar({
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
-                      end={item.to === '/'}
+                      end={item.to === '/admin/dashboard'}
                       onClick={onCloseMobile}
                       className={({ isActive }) =>
                         cn(

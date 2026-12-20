@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  UserPlus,
   Mail,
+  Link2,
+  Unlink,
   ShieldCheck,
   ShieldOff,
   CalendarClock,
@@ -10,20 +11,28 @@ import {
   X,
   UploadCloud,
   Bell,
+  Send,
+  Pencil,
 } from 'lucide-react';
 import { useDataStore } from '../../store/dataStore';
 import {
-  inviteClientPortalAccount,
   pushClientNotification,
   resendClientPortalInvite,
   resolveScheduleChangeRequest,
   setClientPortalAccessActive,
 } from '../../services/clientPortalService';
+import {
+  mapClientEmail,
+  sendClientEmailInvitation,
+  unlinkClientAccount,
+} from '../../services/authManagementService';
+import { findExistingUserByEmail } from '../../lib/authRules';
 import { formatDateIN, formatRelativeTime } from '../../lib/dates';
 import type { Client, ScheduleChangeRequest, Video } from '../../types/domain';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { FieldWrapper, TextArea, TextInput } from '../ui/FormField';
 import { useToast } from '../ui/Toast';
 
@@ -37,10 +46,11 @@ export function ClientPortalAccessPanel({
   const { state, firebaseConfigured } = useDataStore();
   const { pushToast } = useToast();
 
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState(client.email);
-  const [inviteName, setInviteName] = useState(client.name);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mapEmail, setMapEmail] = useState(client.mappedEmail || client.email);
   const [busy, setBusy] = useState(false);
+
+  const [unlinkOpen, setUnlinkOpen] = useState(false);
 
   const [reviewReq, setReviewReq] = useState<ScheduleChangeRequest | null>(null);
   const [reviewAction, setReviewAction] = useState<'approved' | 'declined'>('approved');
@@ -50,9 +60,27 @@ export function ClientPortalAccessPanel({
   const [notifTitle, setNotifTitle] = useState('');
   const [notifMsg, setNotifMsg] = useState('');
 
-  const linkedAccount = (state.portalAccounts ?? []).find(
-    (u) => u.role === 'client' && u.clientId === client.id,
+  const allUsers = state.portalAccounts ?? [];
+  const linkedAccount = allUsers.find(
+    (u) => (client.linkedUid && u.uid === client.linkedUid) || (u.role === 'client' && u.clientId === client.id),
   );
+  const mappedEmail = client.mappedEmail || linkedAccount?.email || '';
+  const pendingCandidate = !linkedAccount && mappedEmail ? findExistingUserByEmail(allUsers, mappedEmail) : undefined;
+
+  const isLinked = Boolean(linkedAccount);
+  const mappingStatus = client.mappingStatus ?? (isLinked ? (linkedAccount?.isActive ? 'active' : 'registered') : mappedEmail ? 'invited' : 'unmapped');
+  const accountStatusLabel = linkedAccount
+    ? linkedAccount.isActive === false
+      ? 'Deactivated'
+      : linkedAccount.accountStatus === 'active'
+        ? 'Active'
+        : linkedAccount.accountStatus === 'registered'
+          ? 'Registered'
+          : 'Invited'
+    : mappedEmail
+      ? 'Invited'
+      : 'Not Mapped';
+
   const portalSubmittedVideos = clientVideos.filter((v) => v.submittedByClient);
   const scheduleReqs = (state.scheduleChangeRequests ?? []).filter((r) => r.clientId === client.id);
   const clientNotifs = (state.notifications ?? [])
@@ -61,37 +89,72 @@ export function ClientPortalAccessPanel({
 
   const performedBy = state.settings.adminName || state.settings.adminEmail || 'Admin';
 
-  const handleInvite = async (e: FormEvent) => {
+  const handleMapEmail = async (e: FormEvent) => {
     e.preventDefault();
     if (!firebaseConfigured) {
-      pushToast('Connect Firebase to invite live client accounts.', 'error');
+      pushToast('Connect Firebase to map live client accounts.', 'error');
       return;
     }
     setBusy(true);
     try {
-      await inviteClientPortalAccount({
+      const res = await mapClientEmail({
         client,
-        email: inviteEmail.trim(),
-        displayName: inviteName.trim() || client.name,
+        email: mapEmail,
+        allClients: state.clients,
+        allUsers,
         performedBy,
       });
-      pushToast(`Activation invite sent to ${inviteEmail.trim()}.`);
-      setInviteOpen(false);
+      pushToast(
+        res.linkedUser
+          ? `Mapped "${res.mappedEmail}" and automatically linked the existing registered account!`
+          : `Mapped "${res.mappedEmail}". Send an invitation or wait for client registration.`,
+      );
+      setMapOpen(false);
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'Unable to create portal account.', 'error');
+      pushToast(err instanceof Error ? err.message : 'Unable to map client email.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSendInvite = async () => {
+    const emailToInvite = mappedEmail || client.email;
+    if (!emailToInvite) {
+      setMapEmail(client.email);
+      setMapOpen(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await sendClientEmailInvitation({
+        client,
+        email: emailToInvite,
+        displayName: client.name,
+        allClients: state.clients,
+        allUsers,
+        performedBy,
+      });
+      pushToast(
+        res.wasExisting
+          ? `Password setup / invitation email re-sent to ${emailToInvite}.`
+          : `Invitation sent to ${emailToInvite} and linked to this client.`,
+      );
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to send invitation.', 'error');
     } finally {
       setBusy(false);
     }
   };
 
   const handleResend = async () => {
-    if (!linkedAccount) return;
+    const targetEmail = linkedAccount?.email || mappedEmail;
+    if (!targetEmail) return;
     setBusy(true);
     try {
-      await resendClientPortalInvite(linkedAccount.email);
-      pushToast(`Activation/reset email re-sent to ${linkedAccount.email}.`);
+      await resendClientPortalInvite(targetEmail);
+      pushToast(`Invitation / password-reset email re-sent to ${targetEmail}.`);
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'Unable to resend email.', 'error');
+      pushToast(err instanceof Error ? err.message : 'Unable to resend invitation.', 'error');
     } finally {
       setBusy(false);
     }
@@ -111,6 +174,19 @@ export function ClientPortalAccessPanel({
       pushToast(linkedAccount.isActive ? 'Client portal access deactivated.' : 'Client portal access activated.');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Unable to update access.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUnlink = async () => {
+    setBusy(true);
+    try {
+      await unlinkClientAccount({ client, linkedUser: linkedAccount, performedBy });
+      pushToast('Account unlinked and email mapping cleared.');
+      setUnlinkOpen(false);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to unlink account.', 'error');
     } finally {
       setBusy(false);
     }
@@ -151,9 +227,9 @@ export function ClientPortalAccessPanel({
         type: 'video_submitted',
         title: notifTitle.trim(),
         message: notifMsg.trim(),
-        linkPath: '/portal',
+        linkPath: '/client/dashboard',
       });
-      pushToast('Notification sent to client portal.');
+      pushToast('Notification sent to client workspace.');
       setNotifTitle('');
       setNotifMsg('');
       setNotifOpen(false);
@@ -166,78 +242,136 @@ export function ClientPortalAccessPanel({
 
   return (
     <div className="space-y-5">
-      {/* Portal Account Card */}
-      <div className="card-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">Client Portal Account</h3>
-            {linkedAccount ? (
-              <Badge tone={linkedAccount.isActive ? 'success' : 'danger'}>
-                {linkedAccount.isActive ? 'Active Access' : 'Deactivated'}
-              </Badge>
-            ) : (
-              <Badge tone="neutral">Not Invited</Badge>
-            )}
-          </div>
-          {linkedAccount ? (
-            <p className="text-[13px] text-[var(--text-secondary)]">
-              {linkedAccount.displayName} ({linkedAccount.email})
-              {linkedAccount.invitedAt ? ` · Invited ${formatDateIN(linkedAccount.invitedAt)}` : ''}
-            </p>
-          ) : (
-            <p className="text-[13px] text-[var(--text-muted)]">
-              Invite this client to access their own videos, submit footage, approve edits, view schedules, and download invoices.
-            </p>
-          )}
-          {!firebaseConfigured && (
-            <p className="text-[12px] text-[var(--status-warning-text)]">
-              Demo Mode: Portal account invitations require live Firebase Auth.
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {linkedAccount ? (
-            <>
-              <Button variant="secondary" size="sm" onClick={() => setNotifOpen(true)} disabled={!firebaseConfigured || busy}>
-                <Bell className="h-3.5 w-3.5" aria-hidden="true" /> Notify
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => void handleResend()} disabled={!firebaseConfigured || busy}>
-                <Mail className="h-3.5 w-3.5" aria-hidden="true" /> Resend Invite
-              </Button>
-              <Button
-                variant={linkedAccount.isActive ? 'danger' : 'primary'}
-                size="sm"
-                onClick={() => void handleToggleActive()}
-                disabled={!firebaseConfigured || busy}
+      {/* Client Email Mapping & Portal Account Card */}
+      <section className="card-surface p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">Client Email Mapping &amp; Portal Access</h3>
+              <Badge
+                tone={
+                  mappingStatus === 'active'
+                    ? 'success'
+                    : mappingStatus === 'registered'
+                      ? 'info'
+                      : mappingStatus === 'invited'
+                        ? 'warning'
+                        : 'neutral'
+                }
               >
-                {linkedAccount.isActive ? (
-                  <>
-                    <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" /> Deactivate
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Activate
-                  </>
-                )}
-              </Button>
-            </>
-          ) : (
+                {mappingStatus === 'unmapped'
+                  ? 'Unmapped'
+                  : mappingStatus.charAt(0).toUpperCase() + mappingStatus.slice(1)}
+              </Badge>
+            </div>
+            <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
+              Supports both Scenario A (map &amp; invite first) and Scenario B (auto-link after client self-registration). Each email maps to one client only.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
-              variant="primary"
+              variant="secondary"
               size="sm"
               onClick={() => {
-                setInviteEmail(client.email);
-                setInviteName(client.name);
-                setInviteOpen(true);
+                setMapEmail(mappedEmail || client.email);
+                setMapOpen(true);
               }}
-              disabled={!firebaseConfigured}
+              disabled={!firebaseConfigured || busy}
             >
-              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Create &amp; Invite Account
+              {mappedEmail ? (
+                <>
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Update Email
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" /> Map Email
+                </>
+              )}
             </Button>
-          )}
+
+            {!isLinked ? (
+              <Button variant="primary" size="sm" onClick={() => void handleSendInvite()} disabled={!firebaseConfigured || busy}>
+                <Send className="h-3.5 w-3.5" aria-hidden="true" /> Send Invitation
+              </Button>
+            ) : (
+              <>
+                <Button variant="secondary" size="sm" onClick={() => void handleResend()} disabled={!firebaseConfigured || busy}>
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" /> Resend Invitation
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setNotifOpen(true)} disabled={!firebaseConfigured || busy}>
+                  <Bell className="h-3.5 w-3.5" aria-hidden="true" /> Notify
+                </Button>
+                <Button
+                  variant={linkedAccount?.isActive ? 'secondary' : 'primary'}
+                  size="sm"
+                  onClick={() => void handleToggleActive()}
+                  disabled={!firebaseConfigured || busy}
+                >
+                  {linkedAccount?.isActive ? (
+                    <>
+                      <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" /> Deactivate
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Activate
+                    </>
+                  )}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setUnlinkOpen(true)} disabled={!firebaseConfigured || busy}>
+                  <Unlink className="h-3.5 w-3.5" aria-hidden="true" /> Unlink
+                </Button>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+
+        {/* Mapping Metadata Grid */}
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/40 p-4 text-[13px]">
+          <div>
+            <dt className="text-[11.5px] font-medium text-[var(--text-muted)]">Client Name</dt>
+            <dd className="mt-0.5 font-medium text-[var(--text-primary)]">{client.name}</dd>
+          </div>
+          <div>
+            <dt className="text-[11.5px] font-medium text-[var(--text-muted)]">Mapped Email</dt>
+            <dd className="mt-0.5 font-medium text-[var(--text-primary)] break-all">{mappedEmail || '— Not mapped yet —'}</dd>
+          </div>
+          <div>
+            <dt className="text-[11.5px] font-medium text-[var(--text-muted)]">Firebase Account Linked</dt>
+            <dd className="mt-0.5">
+              <Badge tone={isLinked ? 'success' : 'neutral'}>{isLinked ? 'Yes' : 'No'}</Badge>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11.5px] font-medium text-[var(--text-muted)]">Account Status</dt>
+            <dd className="mt-0.5 font-medium text-[var(--text-primary)]">{accountStatusLabel}</dd>
+          </div>
+          <div>
+            <dt className="text-[11.5px] font-medium text-[var(--text-muted)]">Email Mapping Status</dt>
+            <dd className="mt-0.5 font-medium text-[var(--text-primary)] capitalize">{mappingStatus}</dd>
+          </div>
+          <div>
+            <dt className="text-[11.5px] font-medium text-[var(--text-muted)]">Last Login</dt>
+            <dd className="mt-0.5 tabular-nums text-[var(--text-secondary)]">
+              {linkedAccount?.lastLoginAt ? formatRelativeTime(linkedAccount.lastLoginAt) : 'Never signed in'}
+            </dd>
+          </div>
+        </dl>
+
+        {pendingCandidate && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#2563eb]/30 bg-[var(--accent-soft)]/50 px-3.5 py-2.5 text-[12.5px] text-[var(--text-primary)]">
+            <span>
+              An existing registered account (<strong>{pendingCandidate.email}</strong>) matches this email! Click <strong>Update Email</strong> and save to auto-link it now.
+            </span>
+          </div>
+        )}
+
+        {!firebaseConfigured && (
+          <p className="text-[12px] text-[var(--status-warning-text)]">
+            Demo Mode: Email mapping and portal account invitations require live Firebase Auth.
+          </p>
+        )}
+      </section>
 
       {/* Pending Schedule Change Requests */}
       <section className="card-surface overflow-hidden">
@@ -274,26 +408,10 @@ export function ClientPortalAccessPanel({
                   </div>
                   {req.status === 'pending' && (
                     <div className="flex items-center gap-2 shrink-0">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          setReviewReq(req);
-                          setReviewAction('approved');
-                          setAdminNote('');
-                        }}
-                      >
+                      <Button variant="secondary" size="sm" onClick={() => { setReviewReq(req); setReviewAction('approved'); setAdminNote(''); }}>
                         <Check className="h-3.5 w-3.5" aria-hidden="true" /> Approve
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setReviewReq(req);
-                          setReviewAction('declined');
-                          setAdminNote('');
-                        }}
-                      >
+                      <Button variant="ghost" size="sm" onClick={() => { setReviewReq(req); setReviewAction('declined'); setAdminNote(''); }}>
                         <X className="h-3.5 w-3.5" aria-hidden="true" /> Decline
                       </Button>
                     </div>
@@ -305,7 +423,7 @@ export function ClientPortalAccessPanel({
         )}
       </section>
 
-      {/* Videos Submitted via Portal */}
+      {/* Portal Submissions & Notifications */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="card-surface overflow-hidden">
           <div className="border-b border-[var(--border-default)] px-5 py-3.5 flex items-center justify-between">
@@ -361,41 +479,53 @@ export function ClientPortalAccessPanel({
         </section>
       </div>
 
-      {/* Invite Modal */}
+      {/* Map / Update Email Modal */}
       <Modal
-        open={inviteOpen}
-        onClose={() => setInviteOpen(false)}
-        title="Create & Invite Client Portal Account"
-        description={`Links a login strictly to "${client.channelName}". A password-setup email is sent automatically without signing you out.`}
+        open={mapOpen}
+        onClose={() => setMapOpen(false)}
+        title={mappedEmail ? 'Update Mapped Client Email' : 'Map Client Email'}
+        description={`Links a unique email address to "${client.channelName}". If a client account already registered with this email, it will be linked automatically.`}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setInviteOpen(false)} disabled={busy}>Cancel</Button>
-            <Button variant="primary" type="submit" form="invite-client-form" disabled={busy}>
-              {busy ? 'Inviting...' : 'Create & Send Invite'}
+            <Button variant="secondary" onClick={() => setMapOpen(false)} disabled={busy}>Cancel</Button>
+            <Button variant="primary" type="submit" form="map-client-email-form" loading={busy}>
+              Map Client Email
             </Button>
           </>
         }
       >
-        <form id="invite-client-form" onSubmit={handleInvite} className="space-y-4">
-          <FieldWrapper id="inv-name" label="Client Display Name" required>
-            <TextInput id="inv-name" value={inviteName} onChange={(e) => setInviteName(e.target.value)} required />
-          </FieldWrapper>
-          <FieldWrapper id="inv-email" label="Client Login Email" required helper="Must be unique across Firebase Auth.">
-            <TextInput id="inv-email" type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} required />
+        <form id="map-client-email-form" onSubmit={handleMapEmail} className="space-y-4">
+          <FieldWrapper id="map-email" label="Client Email Address" required helper="Must be unique across all client profiles.">
+            <TextInput
+              id="map-email"
+              type="email"
+              required
+              value={mapEmail}
+              onChange={(e) => setMapEmail(e.target.value)}
+              placeholder="client@channel.com"
+            />
           </FieldWrapper>
         </form>
       </Modal>
+
+      {/* Unlink Confirmation */}
+      <ConfirmDialog
+        open={unlinkOpen}
+        onClose={() => setUnlinkOpen(false)}
+        onConfirm={() => void handleUnlink()}
+        loading={busy}
+        variant="danger"
+        title="Unlink Client Portal Account?"
+        description="This clears the mapped email and reverts the linked Firebase account back to Pending. No client videos, invoices, or payments are deleted."
+        confirmLabel="Unlink Account"
+      />
 
       {/* Review Schedule Change Modal */}
       <Modal
         open={Boolean(reviewReq)}
         onClose={() => setReviewReq(null)}
         title={reviewAction === 'approved' ? 'Approve Schedule Change Request' : 'Decline Schedule Change Request'}
-        description={
-          reviewReq
-            ? `Requested date: ${formatDateIN(reviewReq.requestedDate)}. Note: update the Content Calendar separately if approving a new publish slot.`
-            : undefined
-        }
+        description={reviewReq ? `Requested date: ${formatDateIN(reviewReq.requestedDate)}. Update the Content Calendar separately if moving the slot.` : undefined}
         footer={
           <>
             <Button variant="secondary" onClick={() => setReviewReq(null)} disabled={busy}>Cancel</Button>
@@ -407,7 +537,7 @@ export function ClientPortalAccessPanel({
       >
         <form id="resolve-scr-form" onSubmit={handleResolveRequest} className="space-y-4">
           <FieldWrapper id="scr-note" label="Note for Client (optional)">
-            <TextArea id="scr-note" value={adminNote} onChange={(e) => setAdminNote(e.target.value)} placeholder="Add any context about the upload slot..." />
+            <TextArea id="scr-note" value={adminNote} onChange={(e) => setAdminNote(e.target.value)} placeholder="Add context about the upload slot..." />
           </FieldWrapper>
         </form>
       </Modal>
@@ -417,7 +547,7 @@ export function ClientPortalAccessPanel({
         open={notifOpen}
         onClose={() => setNotifOpen(false)}
         title="Send Portal Notification"
-        description={`Shows in the client's notification center for "${client.channelName}".`}
+        description={`Shows inside the client workspace for "${client.channelName}".`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setNotifOpen(false)} disabled={busy}>Cancel</Button>

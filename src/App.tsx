@@ -9,6 +9,11 @@ import { ToastProvider } from './components/ui/Toast';
 import { AppShell } from './components/layout/AppShell';
 import { ClientPortalLayout } from './components/layout/ClientPortalLayout';
 import { LiveAuthGate } from './components/auth/LiveAuthGate';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { AccountPendingPage } from './pages/auth/AccountPendingPage';
+import { AccessDeniedPage } from './pages/auth/AccessDeniedPage';
 
 // Admin routes (code-split)
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -49,27 +54,32 @@ function PageLoader() {
 function AdminApp() {
   return (
     <DataStoreProvider>
-      <BrowserRouter>
-        <AppShell>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/clients" element={<ClientsPage />} />
-              <Route path="/clients/:clientId" element={<ClientDetailPage />} />
-              <Route path="/videos" element={<VideosPage />} />
-              <Route path="/videos/:videoId" element={<VideoDetailPage />} />
-              <Route path="/calendar" element={<CalendarPage />} />
-              <Route path="/services" element={<ServicesPage />} />
-              <Route path="/invoices" element={<InvoicesPage />} />
-              <Route path="/invoices/:invoiceId" element={<InvoiceDetailPage />} />
-              <Route path="/payments" element={<PaymentsPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </AppShell>
-      </BrowserRouter>
+      <AppShell>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/admin/dashboard" element={<DashboardPage />} />
+            <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/clients" element={<ClientsPage />} />
+            <Route path="/clients/:clientId" element={<ClientDetailPage />} />
+            <Route path="/videos" element={<VideosPage />} />
+            <Route path="/videos/:videoId" element={<VideoDetailPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/services" element={<ServicesPage />} />
+            <Route path="/invoices" element={<InvoicesPage />} />
+            <Route path="/invoices/:invoiceId" element={<InvoiceDetailPage />} />
+            <Route path="/payments" element={<PaymentsPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/login" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/register" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/account-pending" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/access-denied" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/client/*" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/portal/*" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+          </Routes>
+        </Suspense>
+      </AppShell>
     </DataStoreProvider>
   );
 }
@@ -78,51 +88,79 @@ function ClientPortalApp() {
   // Never mounts DataStoreProvider so admin-wide Firestore listeners never run for clients
   return (
     <ClientPortalProvider>
-      <BrowserRouter>
-        <ClientPortalLayout>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/portal" element={<PortalDashboardPage />} />
-              <Route path="/portal/videos" element={<PortalVideosPage />} />
-              <Route path="/portal/videos/:videoId" element={<PortalVideoDetailPage />} />
-              <Route path="/portal/submit" element={<PortalSubmitFootagePage />} />
-              <Route path="/portal/approvals" element={<PortalApprovalsPage />} />
-              <Route path="/portal/calendar" element={<PortalCalendarPage />} />
-              <Route path="/portal/published" element={<PortalPublishedPage />} />
-              <Route path="/portal/invoices" element={<PortalInvoicesPage />} />
-              <Route path="/portal/payments" element={<PortalPaymentsPage />} />
-              <Route path="/portal/notifications" element={<PortalNotificationsPage />} />
-              <Route path="/portal/profile" element={<PortalProfilePage />} />
-              <Route path="*" element={<Navigate to="/portal" replace />} />
-            </Routes>
-          </Suspense>
-        </ClientPortalLayout>
-      </BrowserRouter>
+      <ClientPortalLayout>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/client/dashboard" element={<PortalDashboardPage />} />
+            <Route path="/portal" element={<Navigate to="/client/dashboard" replace />} />
+            <Route path="/" element={<Navigate to="/client/dashboard" replace />} />
+            <Route path="/portal/videos" element={<PortalVideosPage />} />
+            <Route path="/portal/videos/:videoId" element={<PortalVideoDetailPage />} />
+            <Route path="/portal/submit" element={<PortalSubmitFootagePage />} />
+            <Route path="/portal/approvals" element={<PortalApprovalsPage />} />
+            <Route path="/portal/calendar" element={<PortalCalendarPage />} />
+            <Route path="/portal/published" element={<PortalPublishedPage />} />
+            <Route path="/portal/invoices" element={<PortalInvoicesPage />} />
+            <Route path="/portal/payments" element={<PortalPaymentsPage />} />
+            <Route path="/portal/notifications" element={<PortalNotificationsPage />} />
+            <Route path="/portal/profile" element={<PortalProfilePage />} />
+            <Route path="/login" element={<Navigate to="/client/dashboard" replace />} />
+            <Route path="/register" element={<Navigate to="/client/dashboard" replace />} />
+            <Route path="/account-pending" element={<Navigate to="/client/dashboard" replace />} />
+            <Route path="/access-denied" element={<Navigate to="/client/dashboard" replace />} />
+            {/* Clients cannot access admin routes */}
+            <Route path="/admin/*" element={<Navigate to="/client/dashboard" replace />} />
+            <Route path="/clients/*" element={<Navigate to="/client/dashboard" replace />} />
+            <Route path="/settings" element={<Navigate to="/client/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
+          </Routes>
+        </Suspense>
+      </ClientPortalLayout>
     </ClientPortalProvider>
   );
 }
 
 function RoleRouter() {
-  const { ready, role, firebaseUser } = useAuthRole();
+  const { ready, role } = useAuthRole();
 
   if (!ready) {
     return <LiveAuthGate loading />;
   }
+
   if (role === 'unauthenticated') {
-    return <LiveAuthGate />;
-  }
-  if (role === 'pending' || role === 'deactivated') {
     return (
-      <LiveAuthGate
-        blockedStatus={role}
-        userEmail={firebaseUser?.email ?? undefined}
-        userUid={firebaseUser?.uid}
-      />
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
     );
   }
+
+  if (role === 'pending') {
+    return (
+      <Routes>
+        <Route path="/account-pending" element={<AccountPendingPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="*" element={<Navigate to="/account-pending" replace />} />
+      </Routes>
+    );
+  }
+
+  if (role === 'deactivated') {
+    return (
+      <Routes>
+        <Route path="/access-denied" element={<AccessDeniedPage />} />
+        <Route path="*" element={<Navigate to="/access-denied" replace />} />
+      </Routes>
+    );
+  }
+
   if (role === 'client') {
     return <ClientPortalApp />;
   }
+
   return <AdminApp />;
 }
 
@@ -131,7 +169,9 @@ export function App() {
     <ThemeProvider>
       <AuthRoleProvider>
         <ToastProvider>
-          <RoleRouter />
+          <BrowserRouter>
+            <RoleRouter />
+          </BrowserRouter>
         </ToastProvider>
       </AuthRoleProvider>
     </ThemeProvider>

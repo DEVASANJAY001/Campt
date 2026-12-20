@@ -27,7 +27,7 @@ import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
 
 const NAV_ITEMS = [
-  { to: '/portal', label: 'Dashboard', icon: Home, end: true },
+  { to: '/client/dashboard', label: 'Dashboard', icon: Home, end: true },
   { to: '/portal/videos', label: 'My Videos', icon: Film },
   { to: '/portal/submit', label: 'Submit Footage', icon: UploadCloud },
   { to: '/portal/approvals', label: 'Pending Approval', icon: CheckSquare, badge: 'approvals' as const },
@@ -40,6 +40,7 @@ const NAV_ITEMS = [
 ];
 
 const TITLES: Record<string, string> = {
+  '/client/dashboard': 'Client Dashboard',
   '/portal': 'Client Dashboard',
   '/portal/videos': 'My Videos',
   '/portal/submit': 'Submit Footage',

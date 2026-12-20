@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { sendEmailVerification, signOut } from 'firebase/auth';
+import { Clock, CheckCircle2, LogOut, Mail, RefreshCw } from 'lucide-react';
+import { getFirebaseServices } from '../../lib/firebase';
+import { useAuthRole } from '../../store/authRoleStore';
+import { Button } from '../../components/ui/Button';
+import { useToast } from '../../components/ui/Toast';
+
+export function AccountPendingPage() {
+  const { firebaseUser, refreshAccount } = useAuthRole();
+  const { pushToast } = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const handleRefresh = async () => {
+    setBusy(true);
+    try {
+      await refreshAccount();
+      pushToast('Checked account mapping status.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendVerify = async () => {
+    if (!firebaseUser) return;
+    setBusy(true);
+    try {
+      await sendEmailVerification(firebaseUser);
+      pushToast(`Verification email sent to ${firebaseUser.email}.`);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to send verification email.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    const { auth } = getFirebaseServices();
+    if (auth) await signOut(auth);
+  };
+
+  return (
+    <div className="min-h-dvh flex items-center justify-center bg-[var(--bg-canvas)] p-4">
+      <div className="w-full max-w-md card-surface p-6 sm:p-7 space-y-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
+            <Clock className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="text-[18px] font-semibold text-[var(--text-primary)] leading-tight">
+              Account Pending Linking
+            </h1>
+            <p className="text-[12.5px] text-[var(--text-muted)] leading-tight">
+              {firebaseUser?.email}
+            </p>
+          </div>
+        </div>
+
+        <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+          Your account has been created successfully. Your client workspace is not linked yet. Please wait for your administrator to connect your account.
+        </p>
+
+        <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 p-3 space-y-1.5 text-[12px]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[var(--text-muted)]">Email verification</span>
+            {firebaseUser?.emailVerified ? (
+              <span className="inline-flex items-center gap-1 font-medium text-[var(--status-success-text)]">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Verified
+              </span>
+            ) : (
+              <span className="font-medium text-[var(--status-warning-text)]">Pending</span>
+            )}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[var(--text-muted)]">Account UID</span>
+            <code className="font-mono text-[11px] select-all text-[var(--text-primary)] truncate max-w-[200px]">
+              {firebaseUser?.uid}
+            </code>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          <Button variant="primary" className="w-full justify-center" loading={busy} onClick={() => void handleRefresh()}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Check Mapping Status
+          </Button>
+          {!firebaseUser?.emailVerified && (
+            <Button variant="secondary" className="w-full justify-center" disabled={busy} onClick={() => void handleResendVerify()}>
+              <Mail className="h-4 w-4" aria-hidden="true" />
+              Resend Verification Email
+            </Button>
+          )}
+          <Button variant="ghost" className="w-full justify-center" onClick={() => void handleSignOut()}>
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Sign Out
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

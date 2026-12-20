@@ -131,14 +131,39 @@ export function ClientPortalProvider({ children }: { children: ReactNode }) {
       videos: videos.filter((v) => !v.archivedAt).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate)),
     }));
     watchMine<RevisionRecord>('revisions', (revisions) => ({ revisions }));
-    // Explicitly exclude drafts on the query itself to satisfy Firestore rules!
-    watchMine<Invoice>(
-      'invoices',
-      (invoices) => ({
-        invoices: invoices.sort((a, b) => b.issueDate.localeCompare(a.issueDate)),
-      }),
-      where('status', '!=', 'draft'),
-    );
+    // Use equality-only queries per non-draft status so Firestore serves them via
+    // automatic single-field index merging (no composite index required!) while
+    // still proving `resource.data.status != 'draft'` to Security Rules.
+    const visibleStatuses = ['approved', 'sent', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const;
+    const invoicesByStatus = new Map<string, Invoice[]>();
+    const flushInvoices = () => {
+      const merged = new Map<string, Invoice>();
+      for (const bucket of invoicesByStatus.values()) {
+        for (const inv of bucket) merged.set(inv.id, inv);
+      }
+      const sorted = Array.from(merged.values()).sort((a, b) => b.issueDate.localeCompare(a.issueDate));
+      setData((prev) => ({ ...prev, invoices: sorted }));
+    };
+    for (const status of visibleStatuses) {
+      const iq = query(
+        collection(db, 'invoices'),
+        where('clientId', '==', clientId),
+        where('status', '==', status),
+      );
+      unsubs.push(
+        onSnapshot(
+          iq,
+          (snap) => {
+            invoicesByStatus.set(
+              status,
+              snap.docs.map((d) => ({ ...(d.data() as Invoice), id: d.id })),
+            );
+            flushInvoices();
+          },
+          onErr,
+        ),
+      );
+    }
     watchMine<InvoiceItem>('invoiceItems', (invoiceItems) => ({ invoiceItems }));
     watchMine<InvoiceAdjustment>('invoiceAdjustments', (invoiceAdjustments) => ({ invoiceAdjustments }));
     watchMine<Payment>('payments', (payments) => ({

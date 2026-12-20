@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { Play, AlertCircle, ShieldCheck, Loader2, LogIn, UserPlus, KeyRound, LogOut, CheckCircle2 } from 'lucide-react';
-import { firebaseProjectId, getFirebaseServices } from '../../lib/firebase';
+import { getFirebaseServices } from '../../lib/firebase';
 import { Button } from '../ui/Button';
 import { FieldWrapper, TextInput } from '../ui/FormField';
 
@@ -118,7 +118,7 @@ export function LiveAuthGate({
     return (
       <div className="min-h-dvh flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-muted)] gap-2.5 text-[14px]">
         <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-primary)]" aria-hidden="true" />
-        Loading workspace ({firebaseProjectId})...
+        Loading workspace...
       </div>
     );
   }
@@ -173,7 +173,7 @@ export function LiveAuthGate({
               FrameBill Studio Portal
             </h1>
             <p className="text-[12.5px] text-[var(--text-muted)] leading-tight">
-              Admin Console &amp; Client Workspace · <code className="text-[11px]">{firebaseProjectId}</code>
+              Access your workspace
             </p>
           </div>
         </div>

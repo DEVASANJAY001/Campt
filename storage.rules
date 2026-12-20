@@ -16,8 +16,10 @@ service firebase.storage {
 
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.get('role', '') == 'admin' ||
-        (hasUserDoc() && userDoc().get('role', '') == 'admin')
+        (request.auth.token.get('role', '') == 'admin' && (!hasUserDoc() || userDoc().get('isActive', true) == true)) ||
+        (hasUserDoc() &&
+          userDoc().get('role', '') == 'admin' &&
+          userDoc().get('isActive', true) == true)
       );
     }
 

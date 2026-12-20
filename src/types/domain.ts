@@ -1,4 +1,6 @@
 export type UserRole = 'admin' | 'client' | 'pending';
+export type UserAccountStatus = 'invited' | 'registered' | 'active' | 'deactivated';
+export type ClientMappingStatus = 'unmapped' | 'invited' | 'registered' | 'active';
 
 export interface UserAccount {
   uid: string;
@@ -7,9 +9,27 @@ export interface UserAccount {
   role: UserRole;
   clientId?: string;
   isActive?: boolean;
+  isPrimaryAdmin?: boolean;
+  accountStatus?: UserAccountStatus;
+  emailVerified?: boolean;
   invitedAt?: string;
+  invitedBy?: string;
+  lastLoginAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminInvitation {
+  id: string;
+  name: string;
+  email: string;
+  status: 'invited' | 'accepted' | 'revoked' | 'expired';
+  invitedByUid: string;
+  invitedByEmail: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt?: string;
+  revokedAt?: string;
 }
 
 export interface ClientNotification {
@@ -90,6 +110,10 @@ export interface Client {
   billingCycleStartDay: number; // 1..28
   paymentDueDays: number;
   accountStatus: AccountStatus;
+  mappedEmail?: string;
+  linkedUid?: string;
+  mappingStatus?: ClientMappingStatus;
+  mappedAt?: string;
   notes: string;
   archivedAt?: string;
   createdAt: string;
@@ -377,6 +401,7 @@ export interface StudioState {
   payments: Payment[];
   paymentReminders?: PaymentReminder[];
   portalAccounts?: UserAccount[];
+  adminInvitations?: AdminInvitation[];
   notifications?: ClientNotification[];
   scheduleChangeRequests?: ScheduleChangeRequest[];
   activityLogs: ActivityLog[];

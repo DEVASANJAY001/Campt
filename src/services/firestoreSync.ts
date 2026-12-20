@@ -10,6 +10,7 @@ import { getFirebaseServices } from '../lib/firebase';
 import { stripUndefinedDeep } from '../lib/firestoreClean';
 import type {
   ActivityLog,
+  AdminInvitation,
   Client,
   ClientPackage,
   Invoice,
@@ -45,7 +46,7 @@ export function subscribeToStudioFirestore(
     return () => undefined;
   }
 
-  const expected = 16;
+  const expected = 17;
   const loaded = new Set<string>();
   const markLoaded = (key: string) => {
     loaded.add(key);
@@ -118,6 +119,9 @@ export function subscribeToStudioFirestore(
       },
     ),
   );
+  watchCol<AdminInvitation>('adminInvitations', (adminInvitations) => ({
+    adminInvitations: [...adminInvitations].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  }));
   watchCol<ClientNotification>('notifications', (notifications) => ({
     notifications: [...notifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   }));

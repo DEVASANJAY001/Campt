@@ -19,6 +19,7 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { FieldWrapper, TextArea, TextInput } from '../components/ui/FormField';
 import { FirebaseAuthPanel } from '../components/auth/FirebaseAuthPanel';
+import { AdminManagementSection } from '../components/settings/AdminManagementSection';
 
 export function SettingsPage() {
   const {
@@ -264,6 +265,9 @@ export function SettingsPage() {
           ))}
         </div>
       </section>
+
+      {/* Admin Management */}
+      <AdminManagementSection />
 
       {/* Immutable Activity Log */}
       <section className="card-surface overflow-hidden">

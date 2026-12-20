@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { addDays, format } from 'date-fns';
-import { UploadCloud, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Link2 } from 'lucide-react';
 import { useAuthRole } from '../../store/authRoleStore';
-import { submitClientFootage, uploadClientFootageFile } from '../../services/clientPortalService';
+import { submitClientFootage } from '../../services/clientPortalService';
 import { isValidUrlOptional } from '../../lib/clientRules';
 import { Button } from '../../components/ui/Button';
 import { FieldWrapper, TextArea, TextInput } from '../../components/ui/FormField';
@@ -19,8 +19,6 @@ export function PortalSubmitFootagePage() {
   const [deadline, setDeadline] = useState(format(addDays(new Date(), 4), 'yyyy-MM-dd'));
   const [referenceUrl, setReferenceUrl] = useState('');
   const [cloudLink, setCloudLink] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,27 +29,18 @@ export function PortalSubmitFootagePage() {
       setError('Enter a video title.');
       return;
     }
-    if (!isValidUrlOptional(referenceUrl) || !isValidUrlOptional(cloudLink)) {
-      setError('Links must start with https:// or http://.');
+    if (!cloudLink.trim()) {
+      setError('Paste a Google Drive, Dropbox, OneDrive, or WeTransfer link for your raw footage.');
       return;
     }
-    if (!file && !cloudLink.trim()) {
-      setError('Upload a file or provide a cloud-storage footage link (e.g. Google Drive).');
+    if (!isValidUrlOptional(referenceUrl) || !isValidUrlOptional(cloudLink)) {
+      setError('Links must start with https:// or http://.');
       return;
     }
 
     setBusy(true);
     setError(null);
     try {
-      let footageUrl = cloudLink.trim();
-      if (file) {
-        setUploadPct(0);
-        footageUrl = await uploadClientFootageFile({
-          clientId,
-          file,
-          onProgress: (pct) => setUploadPct(pct),
-        });
-      }
       const created = await submitClientFootage({
         clientId,
         clientEmail: firebaseUser.email || firebaseUser.uid,
@@ -59,13 +48,12 @@ export function PortalSubmitFootagePage() {
         description,
         deadline,
         referenceUrl: referenceUrl.trim() || undefined,
-        rawFootageUrl: footageUrl,
+        rawFootageUrl: cloudLink.trim(),
       });
       pushToast(`Submitted "${created.title}". Our editing team has been notified.`);
       navigate(`/portal/videos/${created.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit footage.');
-      setUploadPct(null);
     } finally {
       setBusy(false);
     }
@@ -75,7 +63,7 @@ export function PortalSubmitFootagePage() {
     <div className="max-w-2xl space-y-5">
       <div>
         <p className="text-[13px] text-[var(--text-muted)]">
-          Upload raw footage (max 500 MB) or share a Google Drive / Dropbox link. Our team will start editing shortly.
+          Upload your raw footage to Google Drive, Dropbox, OneDrive, or WeTransfer and paste the shareable link below. Make sure link access is set to &ldquo;Anyone with the link can view&rdquo;.
         </p>
       </div>
 
@@ -103,36 +91,24 @@ export function PortalSubmitFootagePage() {
           </FieldWrapper>
         </div>
 
-        <FieldWrapper id="sub-cloud" label="Raw Footage Cloud Link (Google Drive / Dropbox)">
-          <TextInput id="sub-cloud" type="url" value={cloudLink} onChange={(e) => setCloudLink(e.target.value)} placeholder="https://drive.google.com/..." />
+        <FieldWrapper
+          id="sub-cloud"
+          label="Raw Footage Cloud Link"
+          required
+          helper="Google Drive, Dropbox, OneDrive, or WeTransfer share link."
+        >
+          <div className="flex items-center gap-2">
+            <Link2 className="h-4 w-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <TextInput
+              id="sub-cloud"
+              type="url"
+              required
+              value={cloudLink}
+              onChange={(e) => setCloudLink(e.target.value)}
+              placeholder="https://drive.google.com/..."
+            />
+          </div>
         </FieldWrapper>
-
-        <div className="rounded-[9px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/40 p-4 space-y-2">
-          <label htmlFor="sub-file" className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-primary)] cursor-pointer">
-            <UploadCloud className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-            Or upload file directly (video, image, PDF, or ZIP · max 500 MB)
-          </label>
-          <input
-            id="sub-file"
-            type="file"
-            accept="video/*,image/*,.pdf,.zip"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="block w-full text-[12.5px] text-[var(--text-secondary)] file:mr-3 file:rounded-[6px] file:border-0 file:bg-[var(--bg-surface)] file:px-3 file:py-1.5 file:text-[12.5px] file:font-medium file:text-[var(--text-primary)]"
-          />
-          {file && (
-            <p className="text-[12px] text-[var(--text-muted)]">
-              Selected: <strong>{file.name}</strong> ({(file.size / (1024 * 1024)).toFixed(1)} MB)
-            </p>
-          )}
-          {uploadPct !== null && (
-            <div className="space-y-1">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--border-default)]">
-                <div className="h-full rounded-full bg-[var(--accent-primary)] transition-all" style={{ width: `${uploadPct}%` }} />
-              </div>
-              <p className="text-[11.5px] tabular-nums text-[var(--text-muted)]">Uploading... {uploadPct}%</p>
-            </div>
-          )}
-        </div>
 
         <div className="flex justify-end">
           <Button type="submit" variant="primary" loading={busy}>
