@@ -17,8 +17,8 @@ export function AccessDeniedPage() {
     <AuthBackdrop>
       <div className="w-full max-w-md card-surface p-6 sm:p-7 space-y-5 shadow-lg">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]">
-            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
+            <ShieldAlert className="h-5 w-5" strokeWidth={1.65} aria-hidden="true" />
           </div>
           <div>
             <h1 className="text-[18px] font-semibold text-[var(--text-primary)] leading-tight">

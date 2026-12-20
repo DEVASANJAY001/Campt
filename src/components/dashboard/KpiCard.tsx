@@ -16,12 +16,11 @@ export function KpiCard({
   tone?: 'default' | 'success' | 'warning' | 'danger';
   onClick?: () => void;
 }) {
-  const iconStyles: Record<string, string> = {
-    default: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
-    success: 'bg-[var(--status-success-bg)] text-[var(--status-success-text)]',
-    warning: 'bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]',
-    danger: 'bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]',
-  };
+  // Keep KPI icon tiles crisp and theme-consistent; reserve color for semantic badges & text.
+  const iconStyle =
+    tone === 'default'
+      ? 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-default)]'
+      : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] border-[var(--border-default)]';
 
   const Comp = onClick ? 'button' : 'div';
   return (
@@ -35,8 +34,8 @@ export function KpiCard({
     >
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12.5px] font-medium text-[var(--text-secondary)] leading-snug">{label}</p>
-        <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px]', iconStyles[tone])}>
-          <Icon className="h-4 w-4" aria-hidden="true" />
+        <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border', iconStyle)}>
+          <Icon className="h-4 w-4" strokeWidth={1.65} aria-hidden="true" />
         </div>
       </div>
       <div>

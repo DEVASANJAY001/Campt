@@ -36,6 +36,7 @@ import {
   type PaymentStatus,
 } from '../types/domain';
 import { Badge } from '../components/ui/Badge';
+import { DatePicker } from '../components/ui/DatePicker';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { KpiCard } from '../components/dashboard/KpiCard';
@@ -305,19 +306,19 @@ export function PaymentsPage() {
               <option value="verified">Verified</option>
               <option value="rejected">Rejected</option>
             </select>
-            <input
-              type="date"
+            <DatePicker
               aria-label="From date"
+              placeholder="From date"
               value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[12.5px]"
+              onChange={setDateFrom}
+              className="w-[156px]"
             />
-            <input
-              type="date"
+            <DatePicker
               aria-label="To date"
+              placeholder="To date"
               value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[12.5px]"
+              onChange={setDateTo}
+              className="w-[156px]"
             />
             {hasFilters && (
               <button

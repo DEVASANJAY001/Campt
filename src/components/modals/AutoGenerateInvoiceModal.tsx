@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { addDays, format } from 'date-fns';
-import { AlertTriangle, ShieldCheck, Plus, Trash2, Sparkles } from 'lucide-react';
+import { AlertTriangle, ShieldCheck, Plus, Trash2, Calculator } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { FieldWrapper, SelectInput, TextInput } from '../ui/FormField';
@@ -200,7 +200,7 @@ export function AutoGenerateInvoiceModal({
             loading={saving}
             disabled={!preview || Boolean(preview.duplicateInvoice) || preview.lines.length === 0}
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Calculator className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             Generate Draft Invoice
           </Button>
         </>

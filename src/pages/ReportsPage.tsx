@@ -16,6 +16,7 @@ import { downloadReportCsv, downloadReportPdf } from '../lib/reportExport';
 import { formatINR, formatINRShort } from '../lib/money';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
+import { DatePicker } from '../components/ui/DatePicker';
 import { KpiCard } from '../components/dashboard/KpiCard';
 import { useToast } from '../components/ui/Toast';
 
@@ -78,19 +79,19 @@ export function ReportsPage() {
             </option>
           ))}
         </select>
-        <input
-          type="date"
+        <DatePicker
           aria-label="From date"
+          placeholder="From date"
           value={dateFrom}
-          onChange={(e) => setDateFrom(e.target.value)}
-          className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px]"
+          onChange={setDateFrom}
+          className="w-[156px]"
         />
-        <input
-          type="date"
+        <DatePicker
           aria-label="To date"
+          placeholder="To date"
           value={dateTo}
-          onChange={(e) => setDateTo(e.target.value)}
-          className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px]"
+          onChange={setDateTo}
+          className="w-[156px]"
         />
         {(clientId !== 'all' || dateFrom || dateTo) && (
           <button

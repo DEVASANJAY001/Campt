@@ -176,7 +176,7 @@ export function DatePicker({
                 <X className="h-3 w-3" aria-hidden="true" />
               </span>
             )}
-            <CalendarIcon className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <CalendarIcon className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.65} aria-hidden="true" />
           </span>
         </button>
       </div>
@@ -283,6 +283,217 @@ export function DatePicker({
                   Clear
                 </button>
               )}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+interface MonthPickerProps {
+  id?: string;
+  value: string; // YYYY-MM or ''
+  onChange: (monthKey: string) => void;
+  placeholder?: string;
+  className?: string;
+  'aria-label'?: string;
+}
+
+export function MonthPicker({
+  id,
+  value,
+  onChange,
+  placeholder = 'All months',
+  className,
+  'aria-label': ariaLabel,
+}: MonthPickerProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  const parsedYear = value && /^\d{4}-\d{2}$/.test(value) ? Number(value.slice(0, 4)) : new Date().getFullYear();
+  const parsedMonth = value && /^\d{4}-\d{2}$/.test(value) ? Number(value.slice(5, 7)) - 1 : -1;
+
+  const [open, setOpen] = useState(false);
+  const [viewYear, setViewYear] = useState(parsedYear);
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: 252 });
+
+  useEffect(() => {
+    if (open) setViewYear(parsedYear);
+  }, [open, parsedYear]);
+
+  const updatePosition = useCallback(() => {
+    const btn = triggerRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const popW = Math.min(256, window.innerWidth - 16);
+    const estH = 248;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top =
+      spaceBelow >= estH || rect.top < estH
+        ? Math.min(rect.bottom + 6, window.innerHeight - estH - 8)
+        : Math.max(8, rect.top - estH - 6);
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - popW - 8));
+    setCoords({ top, left, width: popW });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, updatePosition]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (triggerRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open]);
+
+  const now = new Date();
+  const displayLabel =
+    parsedMonth >= 0 ? `${MONTH_LABELS[parsedMonth]} ${parsedYear}` : placeholder;
+
+  return (
+    <>
+      <div className={cn('relative w-full', className)}>
+        <button
+          ref={triggerRef}
+          id={id}
+          type="button"
+          aria-label={ariaLabel}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(
+            'flex h-9 w-full items-center justify-between gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-left text-[12.5px] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20',
+            parsedMonth >= 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]',
+          )}
+        >
+          <span className="truncate tabular-nums">{displayLabel}</span>
+          <span className="flex items-center gap-1 shrink-0">
+            {parsedMonth >= 0 && (
+              <span
+                role="button"
+                tabIndex={-1}
+                aria-label="Clear month"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange('');
+                }}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </span>
+            )}
+            <CalendarIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.65} aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+
+      {open &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            role="dialog"
+            aria-label="Choose billing month"
+            style={{ top: coords.top, left: coords.left, width: coords.width }}
+            className="fixed z-[90] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-2xl"
+          >
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-label="Previous year"
+                onClick={() => setViewYear((y) => y - 1)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span className="text-[13.5px] font-semibold tabular-nums text-[var(--text-primary)]">{viewYear}</span>
+              <button
+                type="button"
+                aria-label="Next year"
+                onClick={() => setViewYear((y) => y + 1)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5">
+              {MONTH_LABELS.map((m, idx) => {
+                const isSelected = viewYear === parsedYear && idx === parsedMonth;
+                const isCurrent = viewYear === now.getFullYear() && idx === now.getMonth();
+                const key = `${viewYear}-${String(idx + 1).padStart(2, '0')}`;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      onChange(key);
+                      setOpen(false);
+                      triggerRef.current?.focus();
+                    }}
+                    className={cn(
+                      'h-8 rounded-[7px] text-[12.5px] font-medium transition-colors',
+                      isSelected
+                        ? 'bg-[var(--accent-primary)] text-white'
+                        : isCurrent
+                          ? 'border border-[var(--accent-primary)] text-[var(--accent-primary)] hover:bg-[var(--accent-soft)]'
+                          : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
+                    )}
+                  >
+                    {m}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border-default)] pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
+                className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/60 px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-soft-text)]"
+              >
+                This month
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange('');
+                  setOpen(false);
+                }}
+                className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline"
+              >
+                Clear
+              </button>
             </div>
           </div>,
           document.body,

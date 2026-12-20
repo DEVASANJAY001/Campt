@@ -6,7 +6,7 @@ import {
   Check,
   Send,
   CreditCard,
-  Sparkles,
+  Calculator,
   Download,
   IndianRupee,
   Clock,
@@ -20,6 +20,7 @@ import { downloadInvoicePdf } from '../lib/invoicePdf';
 import { formatINR } from '../lib/money';
 import { formatDateIN, formatShortDateIN } from '../lib/dates';
 import { Badge } from '../components/ui/Badge';
+import { DatePicker, MonthPicker } from '../components/ui/DatePicker';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { KpiCard } from '../components/dashboard/KpiCard';
@@ -73,7 +74,7 @@ export function InvoicesPage() {
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={() => setAutoOpen(true)}>
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Calculator className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             Generate Monthly Draft
           </Button>
           <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
@@ -144,20 +145,20 @@ export function InvoicesPage() {
           ))}
         </select>
 
-        <input
-          type="month"
+        <MonthPicker
           aria-label="Filter by billing period month"
+          placeholder="Billing month"
           value={periodFilter}
-          onChange={(e) => setPeriodFilter(e.target.value)}
-          className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+          onChange={setPeriodFilter}
+          className="w-[156px]"
         />
 
-        <input
-          type="date"
+        <DatePicker
           aria-label="Issued on or after"
+          placeholder="Issued after"
           value={dateFrom}
-          onChange={(e) => setDateFrom(e.target.value)}
-          className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+          onChange={setDateFrom}
+          className="w-[156px]"
         />
 
         {hasFilters && (
