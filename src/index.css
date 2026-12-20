@@ -169,12 +169,28 @@
   -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
 }
 
+@keyframes auth-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.auth-modal-in {
+  animation: auth-modal-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-orb-a,
   .auth-orb-b,
   .auth-float-1,
   .auth-float-2,
-  .auth-float-3 {
+  .auth-float-3,
+  .auth-modal-in {
     animation: none !important;
   }
 }
