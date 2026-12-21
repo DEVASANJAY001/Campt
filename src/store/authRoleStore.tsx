@@ -1,18 +1,24 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getRedirectResult, onAuthStateChanged, type User } from 'firebase/auth';
 import { doc, getDoc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { getFirebaseServices, isFirebaseConfigured } from '../lib/firebase';
-import { normalizeEmail, type AppResolvedRole } from '../lib/authRules';
+import { getLinkedClientIds, normalizeEmail, type AppResolvedRole } from '../lib/authRules';
 import type { UserAccount } from '../types/domain';
 
 export type ResolvedRole = AppResolvedRole;
+
+const ACTIVE_CLIENT_KEY = 'framebill_active_client_id_v1';
 
 interface AuthRoleContextValue {
   ready: boolean;
   firebaseUser: User | null;
   account: UserAccount | null;
   role: ResolvedRole;
+  /** Currently selected channel's clientId (always validated against linkedClientIds). */
   clientId: string | null;
+  /** All client/channel IDs linked to this authenticated user. */
+  linkedClientIds: string[];
+  setActiveClientId: (nextClientId: string) => void;
   refreshAccount: () => Promise<void>;
 }
 
@@ -23,6 +29,13 @@ export function AuthRoleProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [account, setAccount] = useState<UserAccount | null>(null);
   const [role, setRole] = useState<ResolvedRole>(isFirebaseConfigured ? 'unauthenticated' : 'demo_admin');
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(ACTIVE_CLIENT_KEY);
+    } catch {
+      return null;
+    }
+  });
 
   const refreshAccount = useCallback(async () => {
     const { auth } = getFirebaseServices();
@@ -55,6 +68,7 @@ export function AuthRoleProvider({ children }: { children: ReactNode }) {
             displayName: res.user.displayName?.trim() || email || 'User',
             role: 'pending',
             clientId: '',
+            clientIds: [],
             isActive: false,
             isPrimaryAdmin: false,
             accountStatus: 'registered',
@@ -92,8 +106,6 @@ export function AuthRoleProvider({ children }: { children: ReactNode }) {
             setReady(true);
             return;
           }
-          // Record lastLoginAt & emailVerified ONLY via updateDoc on an existing doc
-          // so we never race ahead of sign-up/Google Sign-In and create a partial doc.
           if (lastLoginRecordedForUid !== user.uid) {
             lastLoginRecordedForUid = user.uid;
             void updateDoc(doc(db, 'users', user.uid), {
@@ -107,7 +119,8 @@ export function AuthRoleProvider({ children }: { children: ReactNode }) {
           if (data.role === 'admin') {
             setRole(data.isActive === false ? 'deactivated' : 'admin');
           } else if (data.role === 'client') {
-            if (data.isActive === false || !data.clientId) {
+            const linked = getLinkedClientIds(data);
+            if (data.isActive === false || linked.length === 0) {
               setRole('deactivated');
             } else {
               setRole('client');
@@ -131,10 +144,44 @@ export function AuthRoleProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const clientId = role === 'client' ? account?.clientId ?? null : null;
+  const linkedClientIds = useMemo(
+    () => (role === 'client' ? getLinkedClientIds(account) : []),
+    [role, account],
+  );
+
+  // Never allow selecting a channel ID that isn't inside this user's linkedClientIds
+  const clientId = useMemo(() => {
+    if (role !== 'client' || linkedClientIds.length === 0) return null;
+    if (selectedClientId && linkedClientIds.includes(selectedClientId)) return selectedClientId;
+    return linkedClientIds[0];
+  }, [role, linkedClientIds, selectedClientId]);
+
+  const setActiveClientId = useCallback(
+    (nextClientId: string) => {
+      if (!linkedClientIds.includes(nextClientId)) return;
+      setSelectedClientId(nextClientId);
+      try {
+        window.localStorage.setItem(ACTIVE_CLIENT_KEY, nextClientId);
+      } catch {
+        // ignore storage restrictions
+      }
+    },
+    [linkedClientIds],
+  );
 
   return (
-    <AuthRoleContext.Provider value={{ ready, firebaseUser, account, role, clientId, refreshAccount }}>
+    <AuthRoleContext.Provider
+      value={{
+        ready,
+        firebaseUser,
+        account,
+        role,
+        clientId,
+        linkedClientIds,
+        setActiveClientId,
+        refreshAccount,
+      }}
+    >
       {children}
     </AuthRoleContext.Provider>
   );

@@ -26,7 +26,7 @@ import {
   sendClientEmailInvitation,
   unlinkClientAccount,
 } from '../../services/authManagementService';
-import { findExistingUserByEmail } from '../../lib/authRules';
+import { findAllClientsWithMappedEmail, findExistingUserByEmail, getLinkedClientIds } from '../../lib/authRules';
 import { formatDateIN, formatRelativeTime } from '../../lib/dates';
 import type { Client, ScheduleChangeRequest, Video } from '../../types/domain';
 import { Badge } from '../ui/Badge';
@@ -62,10 +62,16 @@ export function ClientPortalAccessPanel({
 
   const allUsers = state.portalAccounts ?? [];
   const linkedAccount = allUsers.find(
-    (u) => (client.linkedUid && u.uid === client.linkedUid) || (u.role === 'client' && u.clientId === client.id),
+    (u) =>
+      (client.linkedUid && u.uid === client.linkedUid) ||
+      (u.role === 'client' && getLinkedClientIds(u).includes(client.id)),
   );
   const mappedEmail = client.mappedEmail || linkedAccount?.email || '';
   const pendingCandidate = !linkedAccount && mappedEmail ? findExistingUserByEmail(allUsers, mappedEmail) : undefined;
+  const siblingChannels = mappedEmail ? findAllClientsWithMappedEmail(state.clients, mappedEmail, client.id) : [];
+  const modalSiblingChannels = mapEmail.trim()
+    ? findAllClientsWithMappedEmail(state.clients, mapEmail, client.id)
+    : [];
 
   const isLinked = Boolean(linkedAccount);
   const mappingStatus = client.mappingStatus ?? (isLinked ? (linkedAccount?.isActive ? 'active' : 'registered') : mappedEmail ? 'invited' : 'unmapped');
@@ -106,7 +112,9 @@ export function ClientPortalAccessPanel({
       });
       pushToast(
         res.linkedUser
-          ? `Mapped "${res.mappedEmail}" and automatically linked the existing registered account!`
+          ? res.siblingChannels.length > 0
+            ? `Linked "${res.mappedEmail}" — added to this creator's ${res.siblingChannels.length + 1}-channel switcher!`
+            : `Mapped "${res.mappedEmail}" and automatically linked the existing registered account!`
           : `Mapped "${res.mappedEmail}". Send an invitation or wait for client registration.`,
       );
       setMapOpen(false);
@@ -265,7 +273,7 @@ export function ClientPortalAccessPanel({
               </Badge>
             </div>
             <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
-              Supports both Scenario A (map &amp; invite first) and Scenario B (auto-link after client self-registration). Each email maps to one client only.
+              Supports Scenario A (invite first), Scenario B (auto-link after self-signup), and multi-channel creators sharing one login email.
             </p>
           </div>
 
@@ -357,6 +365,15 @@ export function ClientPortalAccessPanel({
             </dd>
           </div>
         </dl>
+
+        {siblingChannels.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/55 px-3.5 py-2.5 text-[12.5px] text-[var(--text-secondary)]">
+            <span>
+              Shared login with{' '}
+              <strong>{siblingChannels.map((c) => c.channelName).join(', ')}</strong> — this creator sees a Channel Switcher and combined overview across all {siblingChannels.length + 1} channels.
+            </span>
+          </div>
+        )}
 
         {pendingCandidate && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#2563eb]/30 bg-[var(--accent-soft)]/50 px-3.5 py-2.5 text-[12.5px] text-[var(--text-primary)]">
@@ -484,7 +501,7 @@ export function ClientPortalAccessPanel({
         open={mapOpen}
         onClose={() => setMapOpen(false)}
         title={mappedEmail ? 'Update Mapped Client Email' : 'Map Client Email'}
-        description={`Links a unique email address to "${client.channelName}". If a client account already registered with this email, it will be linked automatically.`}
+        description={`Links an email address to "${client.channelName}". Multiple channels owned by the same creator can share one email to enable the portal Channel Switcher.`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setMapOpen(false)} disabled={busy}>Cancel</Button>
@@ -495,7 +512,7 @@ export function ClientPortalAccessPanel({
         }
       >
         <form id="map-client-email-form" onSubmit={handleMapEmail} className="space-y-4">
-          <FieldWrapper id="map-email" label="Client Email Address" required helper="Must be unique across all client profiles.">
+          <FieldWrapper id="map-email" label="Client Email Address" required helper="Existing client emails add this channel to their Channel Switcher automatically.">
             <TextInput
               id="map-email"
               type="email"
@@ -505,6 +522,11 @@ export function ClientPortalAccessPanel({
               placeholder="client@channel.com"
             />
           </FieldWrapper>
+          {modalSiblingChannels.length > 0 && (
+            <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/55 px-3 py-2 text-[12px] text-[var(--text-secondary)]">
+              Already linked to <strong>{modalSiblingChannels.map((c) => c.channelName).join(', ')}</strong>. Saving will add <strong>{client.channelName}</strong> to their Channel Switcher.
+            </div>
+          )}
         </form>
       </Modal>
 
@@ -516,7 +538,11 @@ export function ClientPortalAccessPanel({
         loading={busy}
         variant="danger"
         title="Unlink Client Portal Account?"
-        description="This clears the mapped email and reverts the linked Firebase account back to Pending. No client videos, invoices, or payments are deleted."
+        description={
+          siblingChannels.length > 0
+            ? `This removes "${client.channelName}" from the creator's Channel Switcher. Their other channel(s) stay active and no videos, invoices, or payments are deleted.`
+            : 'This clears the mapped email and reverts the linked Firebase account back to Pending. No client videos, invoices, or payments are deleted.'
+        }
         confirmLabel="Unlink Account"
       />
 

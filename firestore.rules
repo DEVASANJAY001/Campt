@@ -40,7 +40,10 @@ service cloud.firestore {
         hasUserDoc() &&
         userData().get('role', '') == 'client' &&
         userData().get('isActive', false) == true &&
-        userData().get('clientId', '') != '';
+        (
+          userData().get('clientId', '') != '' ||
+          userData().get('clientIds', []).size() > 0
+        );
     }
 
     function myClientId() {
@@ -48,7 +51,10 @@ service cloud.firestore {
     }
 
     function isMyClient(clientId) {
-      return isActiveClient() && clientId == myClientId();
+      return isActiveClient() && (
+        (clientId != '' && clientId == myClientId()) ||
+        (clientId in userData().get('clientIds', []))
+      );
     }
 
     // -------------------------------------------------------------------------
@@ -75,6 +81,7 @@ service cloud.firestore {
         request.resource.data.get('email', '') is string &&
         request.resource.data.get('role', '') == 'pending' &&
         request.resource.data.get('clientId', null) == '' &&
+        request.resource.data.get('clientIds', []).size() == 0 &&
         request.resource.data.get('isActive', null) == false &&
         request.resource.data.get('isPrimaryAdmin', null) == false
       );
@@ -201,7 +208,7 @@ service cloud.firestore {
         request.resource.data.get('extraChargePaise', 0) == 0 &&
         request.resource.data.get('status', '') == 'open' &&
         existsAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))) &&
-        getAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))).data.get('clientId', '') == myClientId()
+        isMyClient(getAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))).data.get('clientId', ''))
       );
       allow update: if isAdmin();
       allow delete: if false;
@@ -213,7 +220,7 @@ service cloud.firestore {
         isActiveClient() &&
         request.resource.data.get('action', '') in ['video_created', 'status_changed', 'revision_requested'] &&
         existsAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))) &&
-        getAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))).data.get('clientId', '') == myClientId()
+        isMyClient(getAfter(/databases/$(database)/documents/videos/$(request.resource.data.get('videoId', ''))).data.get('clientId', ''))
       );
       allow update, delete: if false;
     }
@@ -250,7 +257,7 @@ service cloud.firestore {
         request.resource.data.get('status', '') == 'pending' &&
         request.resource.data.get('amountPaise', 0) > 0 &&
         exists(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))) &&
-        get(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))).data.get('clientId', '') == myClientId() &&
+        isMyClient(get(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))).data.get('clientId', '')) &&
         get(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))).data.get('status', '') != 'draft' &&
         get(/databases/$(database)/documents/invoices/$(request.resource.data.get('invoiceId', ''))).data.get('status', '') != 'cancelled'
       );

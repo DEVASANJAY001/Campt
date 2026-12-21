@@ -8,11 +8,13 @@ import { doc, writeBatch } from 'firebase/firestore';
 import { getFirebaseServices, getSecondaryAuth } from '../lib/firebase';
 import { stripUndefinedDeep } from '../lib/firestoreClean';
 import {
+  addLinkedClientId,
   canModifyAdminAccount,
-  findClientWithMappedEmail,
+  findAllClientsWithMappedEmail,
   findExistingUserByEmail,
   isValidEmail,
   normalizeEmail,
+  removeLinkedClientId,
 } from '../lib/authRules';
 import type { AdminInvitation, Client, UserAccount } from '../types/domain';
 
@@ -37,7 +39,7 @@ export async function mapClientEmail(params: {
   allClients: Client[];
   allUsers: UserAccount[];
   performedBy: string;
-}): Promise<{ mappedEmail: string; linkedUser?: UserAccount }> {
+}): Promise<{ mappedEmail: string; linkedUser?: UserAccount; siblingChannels: Client[] }> {
   const { db } = getFirebaseServices();
   if (!db) throw new Error('Firebase Firestore is not configured.');
 
@@ -45,10 +47,8 @@ export async function mapClientEmail(params: {
   if (!isValidEmail(normalized)) {
     throw new Error('Enter a valid email address.');
   }
-  const clash = findClientWithMappedEmail(params.allClients, normalized, params.client.id);
-  if (clash) {
-    throw new Error(`"${normalized}" is already mapped to "${clash.channelName}". Each email can map to only one client.`);
-  }
+  // Multi-channel support: allow mapping the same email across channels owned by one creator
+  const siblingChannels = findAllClientsWithMappedEmail(params.allClients, normalized, params.client.id);
 
   const existingUser = findExistingUserByEmail(params.allUsers, normalized);
   if (existingUser && existingUser.role === 'admin') {
@@ -59,16 +59,21 @@ export async function mapClientEmail(params: {
   const batch = writeBatch(db);
   const actId = uid('act');
 
-  // If the client had previously been linked to a different UID, unlink the old one safely
+  // If this channel was previously linked to a different user UID, remove ONLY this channel from the old UID
   if (params.client.linkedUid && (!existingUser || existingUser.uid !== params.client.linkedUid)) {
+    const oldUser = params.allUsers.find((u) => u.uid === params.client.linkedUid);
+    const nextOld = removeLinkedClientId(oldUser, params.client.id);
     batch.set(
       doc(db, 'users', params.client.linkedUid),
-      { role: 'pending', clientId: '', isActive: false, accountStatus: 'deactivated', updatedAt: now },
+      nextOld.clientIds.length > 0
+        ? { clientId: nextOld.clientId, clientIds: nextOld.clientIds, updatedAt: now }
+        : { role: 'pending', clientId: '', clientIds: [], isActive: false, accountStatus: 'deactivated', updatedAt: now },
       { merge: true },
     );
   }
 
   if (existingUser) {
+    const nextLinks = addLinkedClientId(existingUser, params.client.id);
     batch.set(
       doc(db, 'clients', params.client.id),
       stripUndefinedDeep({
@@ -84,7 +89,8 @@ export async function mapClientEmail(params: {
       doc(db, 'users', existingUser.uid),
       stripUndefinedDeep({
         role: 'client',
-        clientId: params.client.id,
+        clientId: nextLinks.clientId,
+        clientIds: nextLinks.clientIds,
         isActive: true,
         accountStatus: existingUser.emailVerified ? 'active' : 'registered',
         updatedAt: now,
@@ -115,14 +121,14 @@ export async function mapClientEmail(params: {
       entityId: params.client.id,
       entityLabel: params.client.channelName,
       details: existingUser
-        ? `Mapped ${normalized} and auto-linked existing account (${existingUser.uid}).`
+        ? `Mapped ${normalized} and linked account (${existingUser.uid})${siblingChannels.length > 0 ? ` — added to creator's ${siblingChannels.length + 1}-channel switcher.` : '.'}`
         : `Mapped ${normalized}. Waiting for client invitation/registration.`,
       createdAt: now,
     }),
   );
 
   await batch.commit();
-  return { mappedEmail: normalized, linkedUser: existingUser };
+  return { mappedEmail: normalized, linkedUser: existingUser, siblingChannels };
 }
 
 /**
@@ -143,11 +149,6 @@ export async function sendClientEmailInvitation(params: {
 
   const normalized = normalizeEmail(params.email);
   if (!isValidEmail(normalized)) throw new Error('Enter a valid email address.');
-
-  const clash = findClientWithMappedEmail(params.allClients, normalized, params.client.id);
-  if (clash) {
-    throw new Error(`"${normalized}" is already mapped to "${clash.channelName}".`);
-  }
 
   const existingUser = findExistingUserByEmail(params.allUsers, normalized);
   if (existingUser && existingUser.role === 'admin') {
@@ -184,6 +185,7 @@ export async function sendClientEmailInvitation(params: {
   const actId = uid('act');
 
   if (targetUid) {
+    const nextLinks = addLinkedClientId(existingUser, params.client.id);
     batch.set(
       doc(db, 'users', targetUid),
       stripUndefinedDeep({
@@ -191,7 +193,8 @@ export async function sendClientEmailInvitation(params: {
         email: normalized,
         displayName: params.displayName.trim() || params.client.name,
         role: 'client',
-        clientId: params.client.id,
+        clientId: nextLinks.clientId,
+        clientIds: nextLinks.clientIds,
         isActive: true,
         accountStatus: wasExisting ? 'registered' : 'invited',
         invitedAt: now,
@@ -268,9 +271,12 @@ export async function unlinkClientAccount(params: {
 
   const uidToUnlink = params.linkedUser?.uid || params.client.linkedUid;
   if (uidToUnlink) {
+    const remaining = removeLinkedClientId(params.linkedUser, params.client.id);
     batch.set(
       doc(db, 'users', uidToUnlink),
-      { role: 'pending', clientId: '', isActive: false, accountStatus: 'deactivated', updatedAt: now },
+      remaining.clientIds.length > 0
+        ? { clientId: remaining.clientId, clientIds: remaining.clientIds, updatedAt: now }
+        : { role: 'pending', clientId: '', clientIds: [], isActive: false, accountStatus: 'deactivated', updatedAt: now },
       { merge: true },
     );
   }

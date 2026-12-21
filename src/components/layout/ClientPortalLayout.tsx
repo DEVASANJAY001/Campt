@@ -18,6 +18,7 @@ import {
   Moon,
   Sun,
   Play,
+  Layers,
 } from 'lucide-react';
 import { getFirebaseServices } from '../../lib/firebase';
 import { useTheme } from '../../store/themeStore';
@@ -55,8 +56,8 @@ const TITLES: Record<string, string> = {
 
 export function ClientPortalLayout({ children }: { children: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
-  const { client, videos, notifications, settings } = useClientPortal();
-  const { account } = useAuthRole();
+  const { client, videos, notifications, settings, linkedChannels } = useClientPortal();
+  const { account, clientId, setActiveClientId } = useAuthRole();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -96,6 +97,35 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
+
+      {/* Channel Switcher — shown ONLY when creator owns 2+ linked YouTube channels */}
+      {linkedChannels.length > 1 && (
+        <div className="shrink-0 border-b border-[var(--sidebar-border)] px-3 py-3">
+          <label
+            htmlFor="portal-channel-switcher"
+            className="mb-1.5 flex items-center gap-1.5 px-1 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-muted)]"
+          >
+            <Layers className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+            Channel ({linkedChannels.length})
+          </label>
+          <select
+            id="portal-channel-switcher"
+            aria-label="Switch YouTube channel"
+            value={clientId ?? ''}
+            onChange={(e) => {
+              setActiveClientId(e.target.value);
+              setMobileOpen(false);
+            }}
+            className="h-9 w-full rounded-[7px] border border-white/15 bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white focus:border-[#3b82f6] focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/35"
+          >
+            {linkedChannels.map((ch) => (
+              <option key={ch.id} value={ch.id} className="bg-[#0f172a] text-white">
+                {ch.channelName}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <nav aria-label="Client portal navigation" className="flex-1 overflow-y-auto px-3 py-4">
         <ul className="space-y-0.5">

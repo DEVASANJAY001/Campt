@@ -15,6 +15,12 @@ interface ModalProps {
 export function Modal({ open, onClose, title, description, size = 'md', children, footer }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  // Keep latest onClose without re-running the focus/effect lifecycle on every keystroke
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -29,7 +35,7 @@ export function Modal({ open, onClose, title, description, size = 'md', children
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -42,7 +48,7 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

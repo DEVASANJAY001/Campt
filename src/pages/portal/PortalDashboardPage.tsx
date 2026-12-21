@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { UploadCloud, CheckSquare, FileText, CalendarDays, ArrowRight } from 'lucide-react';
+import { UploadCloud, CheckSquare, FileText, CalendarDays, ArrowRight, Layers } from 'lucide-react';
 import { useClientPortal } from '../../store/clientPortalStore';
+import { useAuthRole } from '../../store/authRoleStore';
 import { getEffectiveInvoiceStatus } from '../../store/selectors';
 import { formatINR } from '../../lib/money';
 import { currentMonthKey, formatDateIN, formatRelativeTime } from '../../lib/dates';
@@ -9,7 +10,8 @@ import { Button } from '../../components/ui/Button';
 import { VIDEO_STATUS_META } from '../../types/domain';
 
 export function PortalDashboardPage() {
-  const { client, activePackage, videos, invoices, notifications, loading, error } = useClientPortal();
+  const { client, activePackage, videos, invoices, notifications, channelsSummary, loading, error } = useClientPortal();
+  const { clientId, setActiveClientId } = useAuthRole();
   const monthKey = currentMonthKey();
 
   if (loading) {
@@ -38,8 +40,68 @@ export function PortalDashboardPage() {
   });
   const outstandingPaise = openInvoices.reduce((sum, i) => sum + i.balancePaise, 0);
 
+  const totalPendingAllChannels = channelsSummary.reduce((s, c) => s + c.pendingApprovals, 0);
+  const totalDueAllChannels = channelsSummary.reduce((s, c) => s + c.outstandingPaise, 0);
+
   return (
     <div className="space-y-6">
+      {/* Bonus: Combined Multi-Channel Overview Strip (only shown for 2+ linked channels) */}
+      {channelsSummary.length > 1 && (
+        <section
+          aria-label="All channels overview"
+          className="card-surface p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.7} aria-hidden="true" />
+              <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                All Channels ({channelsSummary.length})
+              </h3>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[12px]">
+              <Badge tone={totalPendingAllChannels > 0 ? 'warning' : 'neutral'} dot={false}>
+                {totalPendingAllChannels} pending approval{totalPendingAllChannels === 1 ? '' : 's'}
+              </Badge>
+              <Badge tone={totalDueAllChannels > 0 ? 'info' : 'success'} dot={false}>
+                Total unpaid: {formatINR(totalDueAllChannels, { compact: true })}
+              </Badge>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {channelsSummary.map((ch) => {
+              const isCurrent = ch.clientId === clientId;
+              return (
+                <button
+                  key={ch.clientId}
+                  type="button"
+                  onClick={() => setActiveClientId(ch.clientId)}
+                  className={`rounded-[9px] border px-3.5 py-2.5 text-left transition-colors ${
+                    isCurrent
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]/60'
+                      : 'border-[var(--border-default)] bg-[var(--bg-subtle)]/35 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
+                      {ch.channelName}
+                    </p>
+                    {isCurrent && (
+                      <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--accent-primary)]">
+                        Viewing
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11.5px] text-[var(--text-muted)] tabular-nums">
+                    {ch.pendingApprovals} to approve · {formatINR(ch.outstandingPaise, { compact: true })} due
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Welcome Banner */}
       <div className="card-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

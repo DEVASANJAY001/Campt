@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addLinkedClientId,
   canModifyAdminAccount,
+  findAllClientsWithMappedEmail,
   findClientWithMappedEmail,
   findExistingUserByEmail,
   getHomeRouteForRole,
+  getLinkedClientIds,
   isInvitationExpired,
   isValidEmail,
   normalizeEmail,
+  removeLinkedClientId,
 } from './authRules';
 import type { Client, UserAccount } from '../types/domain';
 
@@ -58,5 +62,33 @@ describe('authRules (role routing, email mapping uniqueness & admin protection)'
     const future = { ...past, expiresAt: '2099-01-08T00:00:00Z' };
     expect(isInvitationExpired(past, new Date('2026-02-01T00:00:00Z').getTime())).toBe(true);
     expect(isInvitationExpired(future, new Date('2026-02-01T00:00:00Z').getTime())).toBe(false);
+  });
+
+  it('supports multi-channel clientIds add/remove without losing other channels', () => {
+    const single = { clientId: 'cli-1' };
+    expect(getLinkedClientIds(single)).toEqual(['cli-1']);
+
+    const added = addLinkedClientId(single, 'cli-2');
+    expect(added.clientId).toBe('cli-1');
+    expect(added.clientIds).toEqual(['cli-1', 'cli-2']);
+
+    // Adding duplicate stays idempotent
+    expect(addLinkedClientId(added, 'cli-2').clientIds).toEqual(['cli-1', 'cli-2']);
+
+    // Unlinking primary promotes secondary cleanly
+    const removed = removeLinkedClientId(added, 'cli-1');
+    expect(removed.clientId).toBe('cli-2');
+    expect(removed.clientIds).toEqual(['cli-2']);
+
+    // Unlinking last channel clears both
+    expect(removeLinkedClientId(removed, 'cli-2')).toEqual({ clientId: '', clientIds: [] });
+
+    // Multi-channel lookup finds all sibling channels
+    const clients = [
+      { id: 'c1', mappedEmail: 'creator@yt.in' },
+      { id: 'c2', mappedEmail: 'creator@yt.in' },
+      { id: 'c3', mappedEmail: 'other@yt.in' },
+    ] as Client[];
+    expect(findAllClientsWithMappedEmail(clients, 'CREATOR@yt.in', 'c2').map((c) => c.id)).toEqual(['c1']);
   });
 });

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { getFirebaseServices } from '../lib/firebase';
+import { getEffectiveInvoiceStatus } from './selectors';
 import { useAuthRole } from './authRoleStore';
 import type {
   Client,
@@ -16,6 +17,14 @@ import type {
   Video,
 } from '../types/domain';
 
+export interface LinkedChannelSummary {
+  clientId: string;
+  channelName: string;
+  pendingApprovals: number;
+  outstandingPaise: number;
+  totalVideos: number;
+}
+
 interface ClientPortalData {
   loading: boolean;
   error: string | null;
@@ -30,6 +39,10 @@ interface ClientPortalData {
   notifications: ClientNotification[];
   scheduleChangeRequests: ScheduleChangeRequest[];
   settings: Partial<StudioSettings>;
+  /** All channels linked to this client login (for the Channel Switcher). */
+  linkedChannels: Client[];
+  /** Combined real-time overview across every linked channel. */
+  channelsSummary: LinkedChannelSummary[];
 }
 
 const EMPTY: ClientPortalData = {
@@ -46,31 +59,150 @@ const EMPTY: ClientPortalData = {
   notifications: [],
   scheduleChangeRequests: [],
   settings: {},
+  linkedChannels: [],
+  channelsSummary: [],
 };
 
 const ClientPortalContext = createContext<ClientPortalData>(EMPTY);
 
+const VISIBLE_INVOICE_STATUSES = ['approved', 'sent', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const;
+
 /**
  * Strictly isolated real-time Firestore store for authenticated clients.
- * Every query filters by `where('clientId', '==', clientId)` so Client A
- * never reads or requests Client B's documents.
+ * - Full workspace queries filter strictly by the currently selected `clientId`.
+ * - For multi-channel creators (2+ channels), lightweight per-channel summary
+ *   listeners keep the Channel Switcher and combined Dashboard banner live.
+ * - Zero composite indexes required (all queries are equality-only).
  */
 export function ClientPortalProvider({ children }: { children: ReactNode }) {
-  const { role, clientId } = useAuthRole();
+  const { role, clientId, linkedClientIds } = useAuthRole();
   const [data, setData] = useState<ClientPortalData>(EMPTY);
+  const linkedKey = linkedClientIds.join('|');
 
+  // 1. Watch all linked channel docs + lightweight multi-channel summaries (only when 2+ channels)
+  useEffect(() => {
+    if (role !== 'client' || linkedClientIds.length === 0) {
+      setData((prev) => ({ ...prev, linkedChannels: [], channelsSummary: [] }));
+      return;
+    }
+    const { db } = getFirebaseServices();
+    if (!db) return;
+
+    const unsubs: Array<() => void> = [];
+    const channelMap = new Map<string, Client>();
+    const videoCounts = new Map<string, { total: number; awaiting: number }>();
+    const invBalances = new Map<string, Map<string, number>>();
+
+    const flushSummary = () => {
+      const channels = linkedClientIds
+        .map((id) => channelMap.get(id))
+        .filter((c): c is Client => Boolean(c));
+
+      const summary: LinkedChannelSummary[] = channels.map((c) => {
+        const vc = videoCounts.get(c.id) ?? { total: 0, awaiting: 0 };
+        const statusMap = invBalances.get(c.id);
+        let outstanding = 0;
+        if (statusMap) {
+          for (const val of statusMap.values()) outstanding += val;
+        }
+        return {
+          clientId: c.id,
+          channelName: c.channelName,
+          pendingApprovals: vc.awaiting,
+          outstandingPaise: outstanding,
+          totalVideos: vc.total,
+        };
+      });
+
+      setData((prev) => ({ ...prev, linkedChannels: channels, channelsSummary: summary }));
+    };
+
+    for (const cid of linkedClientIds) {
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'clients', cid),
+          (snap) => {
+            if (snap.exists()) {
+              channelMap.set(cid, { ...(snap.data() as Client), id: snap.id });
+            } else {
+              channelMap.delete(cid);
+            }
+            flushSummary();
+          },
+          () => {
+            // Non-fatal per-channel listener fallback
+          },
+        ),
+      );
+
+      if (linkedClientIds.length > 1) {
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'videos'), where('clientId', '==', cid)),
+            (snap) => {
+              const active = snap.docs.map((d) => d.data() as Video).filter((v) => !v.archivedAt);
+              videoCounts.set(cid, {
+                total: active.length,
+                awaiting: active.filter((v) => v.status === 'awaiting_approval').length,
+              });
+              flushSummary();
+            },
+            () => {},
+          ),
+        );
+
+        const perStatus = new Map<string, number>();
+        invBalances.set(cid, perStatus);
+        for (const st of ['approved', 'sent', 'partially_paid', 'overdue'] as const) {
+          unsubs.push(
+            onSnapshot(
+              query(collection(db, 'invoices'), where('clientId', '==', cid), where('status', '==', st)),
+              (snap) => {
+                let sum = 0;
+                for (const d of snap.docs) {
+                  const inv = { ...(d.data() as Invoice), id: d.id };
+                  const eff = getEffectiveInvoiceStatus(inv);
+                  if (eff !== 'paid' && eff !== 'cancelled' && inv.balancePaise > 0) {
+                    sum += inv.balancePaise;
+                  }
+                }
+                perStatus.set(st, sum);
+                flushSummary();
+              },
+              () => {},
+            ),
+          );
+        }
+      }
+    }
+
+    return () => {
+      for (const u of unsubs) u();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, linkedKey]);
+
+  // 2. Watch detailed records strictly for the currently selected active channel (`clientId`)
   useEffect(() => {
     if (role !== 'client' || !clientId) {
-      setData({ ...EMPTY, loading: false });
+      setData((prev) => ({ ...prev, ...EMPTY, loading: false, linkedChannels: prev.linkedChannels, channelsSummary: prev.channelsSummary }));
       return;
     }
     const { db } = getFirebaseServices();
     if (!db) {
-      setData({ ...EMPTY, loading: false, error: 'Database unavailable.' });
+      setData((prev) => ({ ...prev, loading: false, error: 'Database unavailable.' }));
       return;
     }
 
-    setData((prev) => ({ ...prev, loading: true, error: null }));
+    setData((prev) => ({
+      ...EMPTY,
+      settings: prev.settings,
+      linkedChannels: prev.linkedChannels,
+      channelsSummary: prev.channelsSummary,
+      loading: true,
+      error: null,
+    }));
+
     const unsubs: Array<() => void> = [];
     const onErr = (err: Error) => {
       setData((prev) => ({ ...prev, loading: false, error: err.message }));
@@ -98,20 +230,15 @@ export function ClientPortalProvider({ children }: { children: ReactNode }) {
             setData((prev) => ({ ...prev, settings: snap.data() as StudioSettings }));
           }
         },
-        () => {
-          // Non-fatal if settings doc not initialized yet
-        },
+        () => {},
       ),
     );
 
     const watchMine = <T extends { id: string }>(
       name: string,
       apply: (items: T[]) => Partial<ClientPortalData>,
-      extraWhere?: ReturnType<typeof where>,
     ) => {
-      const q = extraWhere
-        ? query(collection(db, name), where('clientId', '==', clientId), extraWhere)
-        : query(collection(db, name), where('clientId', '==', clientId));
+      const q = query(collection(db, name), where('clientId', '==', clientId));
       unsubs.push(
         onSnapshot(
           q,
@@ -131,10 +258,7 @@ export function ClientPortalProvider({ children }: { children: ReactNode }) {
       videos: videos.filter((v) => !v.archivedAt).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate)),
     }));
     watchMine<RevisionRecord>('revisions', (revisions) => ({ revisions }));
-    // Use equality-only queries per non-draft status so Firestore serves them via
-    // automatic single-field index merging (no composite index required!) while
-    // still proving `resource.data.status != 'draft'` to Security Rules.
-    const visibleStatuses = ['approved', 'sent', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const;
+
     const invoicesByStatus = new Map<string, Invoice[]>();
     const flushInvoices = () => {
       const merged = new Map<string, Invoice>();
@@ -144,7 +268,7 @@ export function ClientPortalProvider({ children }: { children: ReactNode }) {
       const sorted = Array.from(merged.values()).sort((a, b) => b.issueDate.localeCompare(a.issueDate));
       setData((prev) => ({ ...prev, invoices: sorted }));
     };
-    for (const status of visibleStatuses) {
+    for (const status of VISIBLE_INVOICE_STATUSES) {
       const iq = query(
         collection(db, 'invoices'),
         where('clientId', '==', clientId),
@@ -164,6 +288,7 @@ export function ClientPortalProvider({ children }: { children: ReactNode }) {
         ),
       );
     }
+
     watchMine<InvoiceItem>('invoiceItems', (invoiceItems) => ({ invoiceItems }));
     watchMine<InvoiceAdjustment>('invoiceAdjustments', (invoiceAdjustments) => ({ invoiceAdjustments }));
     watchMine<Payment>('payments', (payments) => ({

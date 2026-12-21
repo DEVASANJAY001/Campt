@@ -8,6 +8,8 @@ export interface UserAccount {
   displayName: string;
   role: UserRole;
   clientId?: string;
+  /** All YouTube channel client records linked to this login (supports multi-channel creators). */
+  clientIds?: string[];
   isActive?: boolean;
   isPrimaryAdmin?: boolean;
   accountStatus?: UserAccountStatus;

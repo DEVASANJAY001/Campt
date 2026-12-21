@@ -28,7 +28,10 @@ service firebase.storage {
         hasUserDoc() &&
         userDoc().get('role', '') == 'client' &&
         userDoc().get('isActive', false) == true &&
-        userDoc().get('clientId', '') == clientId;
+        (
+          userDoc().get('clientId', '') == clientId ||
+          clientId in userDoc().get('clientIds', [])
+        );
     }
 
     // Deny everything by default
