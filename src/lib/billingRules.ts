@@ -1,6 +1,7 @@
 import { addMonths, endOfMonth, format, parseISO, subDays } from 'date-fns';
 import { calculateInvoiceTotals, calculateLineTotalPaise } from './money';
 import { resolveBillableEligibility } from './videoRules';
+import { resolveVideoEditingRatePaise } from './packageSummary';
 import type {
   Client,
   ClientPackage,
@@ -165,10 +166,11 @@ export function buildAutoDraftPreview(params: {
   // Group billable videos by their snapshotted editing rate (historical pricing preserved!)
   const videosByRate = new Map<number, Video[]>();
   for (const v of eligibleVideos) {
-    const rate =
-      typeof v.editingRatePaise === 'number' && v.editingRatePaise >= 0
-        ? v.editingRatePaise
-        : (pkg?.editingRatePaise ?? editingSrv?.defaultPricePaise ?? 30000);
+    const rate = resolveVideoEditingRatePaise(
+      v,
+      pkg,
+      editingSrv?.defaultPricePaise ?? 30000,
+    );
     const list = videosByRate.get(rate) ?? [];
     list.push(v);
     videosByRate.set(rate, list);

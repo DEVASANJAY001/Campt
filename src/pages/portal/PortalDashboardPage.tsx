@@ -7,6 +7,7 @@ import { formatINR } from '../../lib/money';
 import { currentMonthKey, formatDateIN, formatRelativeTime } from '../../lib/dates';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { PackageBreakdownCard } from '../../components/billing/PackageBreakdownCard';
 import { VIDEO_STATUS_META } from '../../types/domain';
 
 export function PortalDashboardPage() {
@@ -132,6 +133,14 @@ export function PortalDashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Clear Monthly Plan & Live Video-Count Charge Breakdown */}
+      <PackageBreakdownCard
+        activePackage={activePackage}
+        videos={videos}
+        monthKey={monthKey}
+        readOnly
+      />
 
       {/* Real Video Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

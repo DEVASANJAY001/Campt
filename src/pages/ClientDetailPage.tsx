@@ -43,6 +43,7 @@ import { AddVideoModal } from '../components/modals/AddVideoModal';
 import { CreateInvoiceModal } from '../components/modals/CreateInvoiceModal';
 import { RecordPaymentModal } from '../components/modals/RecordPaymentModal';
 import { ClientPortalAccessPanel } from '../components/clients/ClientPortalAccessPanel';
+import { PackageBreakdownCard } from '../components/billing/PackageBreakdownCard';
 import { useToast } from '../components/ui/Toast';
 
 type DetailTab = 'overview' | 'videos' | 'calendar' | 'invoices' | 'payments' | 'addons' | 'portal' | 'activity';
@@ -387,7 +388,14 @@ export function ClientDetailPage() {
 
       {/* Tab Content */}
       {tab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="space-y-5">
+          <PackageBreakdownCard
+            activePackage={activePackage}
+            videos={clientVideos}
+            monthKey={monthKey}
+            onEditPackage={() => setEditOpen(true)}
+          />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-5 card-surface p-5 space-y-4">
             <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">Client Information</h3>
             <dl className="space-y-2.5 text-[13px]">
@@ -463,6 +471,7 @@ export function ClientDetailPage() {
                 </tbody>
               </table>
             </div>
+          </div>
           </div>
         </div>
       )}

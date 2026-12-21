@@ -1,17 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ExternalLink, Lock, Save } from 'lucide-react';
+import { ExternalLink, Save } from 'lucide-react';
 import { useClientPortal } from '../../store/clientPortalStore';
 import { useAuthRole } from '../../store/authRoleStore';
 import { updateClientOwnProfile } from '../../services/clientPortalService';
-import { formatINR } from '../../lib/money';
-import { formatDateIN } from '../../lib/dates';
-import { Badge } from '../../components/ui/Badge';
+import { currentMonthKey } from '../../lib/dates';
 import { Button } from '../../components/ui/Button';
 import { FieldWrapper, TextInput } from '../../components/ui/FormField';
+import { PackageBreakdownCard } from '../../components/billing/PackageBreakdownCard';
 import { useToast } from '../../components/ui/Toast';
 
 export function PortalProfilePage() {
-  const { client, activePackage, loading, error } = useClientPortal();
+  const { client, activePackage, videos, loading, error } = useClientPortal();
   const { clientId, account } = useAuthRole();
   const { pushToast } = useToast();
 
@@ -115,46 +114,18 @@ export function PortalProfilePage() {
         </div>
       </form>
 
-      {/* Read-only package agreement */}
-      <aside className="lg:col-span-5 card-surface p-5 space-y-4 self-start">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">Active Service Package</h3>
-          <Badge tone="neutral" dot={false}>
-            <Lock className="h-3 w-3 mr-1" aria-hidden="true" />
-            Admin-managed
-          </Badge>
-        </div>
-
-        {activePackage ? (
-          <dl className="space-y-2.5 text-[13px]">
-            <div className="flex justify-between gap-3">
-              <dt className="text-[var(--text-muted)]">Monthly Video Target</dt>
-              <dd className="font-medium tabular-nums text-[var(--text-primary)]">{activePackage.monthlyVideoTarget} videos</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-[var(--text-muted)]">Editing Rate</dt>
-              <dd className="font-medium tabular-nums text-[var(--text-primary)]">{formatINR(activePackage.editingRatePaise)} / video</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-[var(--text-muted)]">Channel Management</dt>
-              <dd className="font-medium tabular-nums text-[var(--text-primary)]">{formatINR(activePackage.channelManagementFeePaise)} / month</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-[var(--text-muted)]">Advance Terms</dt>
-              <dd className="font-medium tabular-nums text-[var(--text-primary)]">{activePackage.advancePaymentPercent}% advance</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-[var(--text-muted)]">Effective Since</dt>
-              <dd className="font-medium tabular-nums text-[var(--text-primary)]">{formatDateIN(activePackage.effectiveFrom)}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="text-[13px] text-[var(--text-muted)]">No active package configured yet.</p>
-        )}
-
-        <div className="border-t border-[var(--border-default)] pt-3 text-[12px] text-[var(--text-muted)]">
-          Need to adjust your monthly video target or pricing agreement? Reach out to your studio admin directly.
-        </div>
+      {/* Read-only itemized package breakdown */}
+      <aside className="lg:col-span-5 space-y-3 self-start">
+        <PackageBreakdownCard
+          activePackage={activePackage}
+          videos={videos}
+          monthKey={currentMonthKey()}
+          readOnly
+          planOnly
+        />
+        <p className="px-1 text-[12px] text-[var(--text-muted)]">
+          Need to change your monthly video target or per-video rate? Reach out to your studio admin directly.
+        </p>
       </aside>
     </div>
   );
