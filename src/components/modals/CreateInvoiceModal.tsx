@@ -53,20 +53,23 @@ export function CreateInvoiceModal({ open, onClose, defaultClientId }: Props) {
     setClientId(nextClientId);
     const nextPkg = state.clientPackages.find((p) => p.clientId === nextClientId && p.isActive);
     if (nextPkg) {
-      setLines([
+      const nextLines: DraftLine[] = [
         {
           id: 1,
           description: `Video Editing (${nextPkg.monthlyVideoTarget} videos)`,
           quantity: String(nextPkg.monthlyVideoTarget),
           unitPriceRupees: String(nextPkg.editingRatePaise / 100),
         },
-        {
+      ];
+      if (nextPkg.channelManagementFeePaise > 0) {
+        nextLines.push({
           id: 2,
           description: 'YouTube Channel Management (Monthly)',
           quantity: '1',
           unitPriceRupees: String(nextPkg.channelManagementFeePaise / 100),
-        },
-      ]);
+        });
+      }
+      setLines(nextLines);
     }
   };
 

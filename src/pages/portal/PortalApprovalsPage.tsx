@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ExternalLink, CheckSquare, AlertTriangle } from 'lucide-react';
+import { Check, ExternalLink, CheckSquare, AlertTriangle, RotateCcw, Film } from 'lucide-react';
 import { useClientPortal } from '../../store/clientPortalStore';
 import { useAuthRole } from '../../store/authRoleStore';
+import { CLIENT_TIMELINE_STEPS, getTimelineStepIndex } from '../../lib/portalRules';
+import { formatDateIN } from '../../lib/dates';
 import { approveVideoAsClient, requestRevisionAsClient } from '../../services/clientPortalService';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { TextArea } from '../../components/ui/FormField';
 import { useToast } from '../../components/ui/Toast';
+import { cn } from '../../lib/cn';
 
 export function PortalApprovalsPage() {
   const { videos, loading, error } = useClientPortal();
@@ -71,11 +74,7 @@ export function PortalApprovalsPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-3xl">
-      <p className="text-[13px] text-[var(--text-muted)]">
-        Review completed edits below. Each video includes up to 2 reasonable revisions.
-      </p>
-
+    <div className="space-y-4 max-w-2xl">
       {pending.length === 0 ? (
         <EmptyState
           icon={CheckSquare}
@@ -83,66 +82,138 @@ export function PortalApprovalsPage() {
           description="No videos are waiting for your approval right now."
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {pending.map((video) => {
             const limitUsed = video.revisionCount >= video.maxRevisions;
+            const revPct = video.maxRevisions > 0 ? Math.min(100, Math.round((video.revisionCount / video.maxRevisions) * 100)) : 0;
+            const stepIdx = getTimelineStepIndex(video.status);
             return (
-              <section key={video.id} className="card-surface p-5 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <Link to={`/portal/videos/${video.id}`} className="text-[16px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline">
-                      {video.title}
-                    </Link>
-                    {video.description && <p className="mt-1 text-[13px] text-[var(--text-secondary)]">{video.description}</p>}
+              <section key={video.id} className="space-y-3">
+                {/* Main Video Review Header + 7-step track */}
+                <div className="card-surface p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2 text-[12px]">
+                    <Badge tone="warning">Awaiting your approval</Badge>
+                    <span className="tabular-nums text-[var(--text-muted)]">Due {formatDateIN(video.deadline)}</span>
                   </div>
-                  <Badge tone={limitUsed ? 'warning' : 'info'}>
-                    Rev {video.revisionCount}/{video.maxRevisions} used
-                  </Badge>
+                  <Link
+                    to={`/portal/videos/${video.id}`}
+                    className="block text-[19px] font-semibold tracking-[-0.015em] text-[var(--text-primary)] hover:text-[var(--accent-primary)] leading-snug"
+                  >
+                    {video.title}
+                  </Link>
+                  <div className="flex items-center gap-1 pt-0.5">
+                    {CLIENT_TIMELINE_STEPS.map((s, idx) => {
+                      const done = idx < stepIdx;
+                      const active = idx === stepIdx;
+                      return (
+                        <div key={s.status} className="flex items-center flex-1 last:flex-none">
+                          <span
+                            className={cn(
+                              'h-2.5 w-2.5 shrink-0 rounded-[2px]',
+                              done
+                                ? 'bg-[var(--text-primary)]'
+                                : active
+                                  ? 'border-[1.5px] border-[var(--accent-primary)] bg-[var(--accent-soft)]'
+                                  : 'border border-[var(--border-strong)]',
+                            )}
+                            title={s.label}
+                          />
+                          {idx < CLIENT_TIMELINE_STEPS.length - 1 && (
+                            <span
+                              className={cn(
+                                'mx-1 h-px flex-1',
+                                done ? 'bg-[var(--text-primary)]/50' : 'border-t border-dotted border-[var(--border-strong)]',
+                              )}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
+                {/* Preview Link Card */}
                 {video.finalVideoUrl && (
                   <a
                     href={video.finalVideoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 px-3.5 py-2 text-[13px] font-medium text-[var(--accent-primary)] hover:underline"
+                    className="card-surface px-4 py-3.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-colors"
                   >
-                    Preview Final Edited Video
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
+                        <Film className="h-4.5 w-4.5" strokeWidth={1.65} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Final Cut</p>
+                        <p className="text-[13.5px] font-semibold text-[var(--text-primary)] truncate">Open video preview</p>
+                      </div>
+                    </div>
+                    <ExternalLink className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                   </a>
                 )}
 
-                {limitUsed && (
-                  <div className="flex items-start gap-2 rounded-[8px] border border-[#d97706]/35 bg-[var(--status-warning-bg)] p-3 text-[12px] text-[var(--status-warning-text)]">
-                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Included revision allowance used. Additional revisions require admin review — no automatic charge is added.</span>
+                {/* Revision Allowance Card */}
+                <div className="card-surface p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="font-semibold text-[var(--text-primary)]">Revision allowance</span>
+                    <span className="text-[12px] tabular-nums text-[var(--text-muted)]">
+                      {video.revisionCount} of {video.maxRevisions} included used
+                    </span>
                   </div>
-                )}
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className={cn(
+                        'h-full rounded-full transition-all',
+                        limitUsed ? 'bg-[#d97706]' : 'bg-[var(--text-primary)]',
+                      )}
+                      style={{ width: `${revPct}%` }}
+                    />
+                  </div>
+                  {limitUsed ? (
+                    <p className="flex items-start gap-1.5 text-[12px] text-[var(--status-warning-text)]">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                      Included revisions used. Extra requests require admin review — no automatic charge.
+                    </p>
+                  ) : (
+                    <p className="text-[12px] text-[var(--text-muted)]">
+                      {video.maxRevisions - video.revisionCount} included{' '}
+                      {video.maxRevisions - video.revisionCount === 1 ? 'revision remains' : 'revisions remain'} in this package.
+                    </p>
+                  )}
+                </div>
 
-                <TextArea
-                  aria-label={`Revision feedback for ${video.title}`}
-                  value={feedbackMap[video.id] ?? ''}
-                  onChange={(e) => setFeedbackMap((prev) => ({ ...prev, [video.id]: e.target.value }))}
-                  placeholder="Optional feedback or timestamps for changes..."
-                />
+                {/* Notes + Full-width Stacked Mobile Actions */}
+                <div className="card-surface p-4 space-y-3">
+                  <label htmlFor={`rev-fb-${video.id}`} className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                    Notes for the editor
+                  </label>
+                  <TextArea
+                    id={`rev-fb-${video.id}`}
+                    value={feedbackMap[video.id] ?? ''}
+                    onChange={(e) => setFeedbackMap((prev) => ({ ...prev, [video.id]: e.target.value }))}
+                    placeholder="Anything to change in the cut, or leave blank to approve."
+                  />
+                </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={busyId === video.id}
-                    onClick={() => void handleRequestRevision(video.id)}
-                  >
-                    Request Revision
-                  </Button>
+                <div className="flex flex-col gap-2.5">
                   <Button
                     variant="primary"
-                    size="sm"
+                    className="w-full h-11 justify-center text-[14px]"
                     loading={busyId === video.id}
                     onClick={() => void handleApprove(video.id)}
                   >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                     Approve Video
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className="w-full h-11 justify-center text-[14px]"
+                    loading={busyId === video.id}
+                    onClick={() => void handleRequestRevision(video.id)}
+                  >
+                    <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    Request Revision
                   </Button>
                 </div>
               </section>

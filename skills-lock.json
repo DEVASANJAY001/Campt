@@ -1,5 +1,12 @@
 {
   "skills": {
+    "design-mobile-apps": {
+      "commit": "f47b51b1bccec1eb6394709edd0230db0c32863f",
+      "computedHash": "ef64eb13dcd896f2c264aced259581b42d67b907860f18e714ae0a6fb695aac9",
+      "skillPath": "skills/design-mobile-apps/SKILL.md",
+      "source": "designed-by-ai/skills",
+      "sourceType": "github"
+    },
     "firebase-firestore": {
       "commit": "6bacac67107360520b53232f54c1cd44e373a813",
       "computedHash": "930ab200c65154e594cd276aa6b76bc03b0d59473f9b2e96790fa8d1dedad998",

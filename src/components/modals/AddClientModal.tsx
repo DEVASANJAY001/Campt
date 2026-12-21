@@ -130,6 +130,7 @@ export function AddClientModal({ open, onClose, onCreated }: Props) {
           values={values}
           errors={errors}
           addonServices={addonServices}
+          defaultManagementFeeRupees={String((mgmtSrv?.defaultPricePaise ?? 150000) / 100)}
           onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
         />
       </form>

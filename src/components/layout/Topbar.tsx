@@ -23,9 +23,9 @@ export function Topbar({
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+          className="lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[9px] border border-[var(--border-default)] text-[var(--text-primary)] active:bg-[var(--bg-subtle)]"
         >
-          <Menu className="h-4.5 w-4.5" aria-hidden="true" />
+          <Menu className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
         </button>
         <h1 className="truncate text-[17px] sm:text-[18px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
           {title}

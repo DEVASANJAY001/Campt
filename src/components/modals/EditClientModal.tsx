@@ -50,6 +50,7 @@ export function EditClientModal({ open, onClose, client, activePackage }: Props)
   const { pushToast } = useToast();
 
   const addonServices = state.services.filter((s) => s.category === 'addon' && s.isActive);
+  const mgmtSrv = state.services.find((s) => s.code === 'YT_MGMT');
 
   const [values, setValues] = useState<ClientFormValues | null>(null);
   const [accountStatus, setAccountStatus] = useState<AccountStatus>('active');
@@ -167,6 +168,7 @@ export function EditClientModal({ open, onClose, client, activePackage }: Props)
           values={values}
           errors={errors}
           addonServices={addonServices}
+          defaultManagementFeeRupees={String((mgmtSrv?.defaultPricePaise ?? 150000) / 100)}
           onChange={(patch) => setValues((prev) => (prev ? { ...prev, ...patch } : prev))}
           showStatusSelect
           accountStatus={accountStatus}

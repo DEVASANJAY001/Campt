@@ -12,6 +12,8 @@ interface PackageBreakdownCardProps {
   monthKey: string;
   /** Provided on Admin screens so admin can edit rates/target anytime. */
   onEditPackage?: () => void;
+  /** Optional 1-click admin toggle to add or remove Channel Management. */
+  onToggleChannelManagement?: () => void;
   /** Show "Admin-managed" lock badge on Client Portal screens. */
   readOnly?: boolean;
   /** Compact mode hides the month-to-date usage column (e.g. Profile sidebar). */
@@ -23,6 +25,7 @@ export function PackageBreakdownCard({
   videos,
   monthKey,
   onEditPackage,
+  onToggleChannelManagement,
   readOnly,
   planOnly,
 }: PackageBreakdownCardProps) {
@@ -44,26 +47,35 @@ export function PackageBreakdownCard({
   }
 
   const b = computePackageBreakdown({ activePackage, videos, monthKey });
+  const hasManagement = b.channelManagementFeePaise > 0;
 
   return (
     <section className="card-surface overflow-hidden">
       <div className="border-b border-[var(--border-default)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Film className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.7} aria-hidden="true" />
           <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
             {b.targetVideos} Videos Monthly Plan
           </h3>
+          {!hasManagement && (
+            <Badge tone="neutral" dot={false}>Editing Only</Badge>
+          )}
           {b.overTargetCount > 0 && !planOnly && (
             <Badge tone="warning" dot={false}>+{b.overTargetCount} over target</Badge>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {readOnly && (
             <Badge tone="neutral" dot={false}>
               <Lock className="h-3 w-3 mr-1" aria-hidden="true" />
               Admin-managed
             </Badge>
+          )}
+          {onToggleChannelManagement && (
+            <Button variant="ghost" size="sm" onClick={onToggleChannelManagement}>
+              {hasManagement ? 'Remove Management' : 'Add Management'}
+            </Button>
           )}
           {onEditPackage && (
             <Button variant="secondary" size="sm" onClick={onEditPackage}>
@@ -91,8 +103,8 @@ export function PackageBreakdownCard({
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-[var(--text-secondary)]">Channel Management</dt>
-              <dd className="font-medium tabular-nums text-[var(--text-primary)]">
-                {formatINR(b.channelManagementFeePaise)}
+              <dd className={hasManagement ? 'font-medium tabular-nums text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>
+                {hasManagement ? formatINR(b.channelManagementFeePaise) : 'Not included'}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-[var(--border-default)] pt-2">

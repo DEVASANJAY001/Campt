@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Download, Eye, FileText } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Download, FileText, CreditCard } from 'lucide-react';
 import { useClientPortal } from '../../store/clientPortalStore';
 import { getEffectiveInvoiceStatus } from '../../store/selectors';
 import { computeInvoicePaymentSummary } from '../../lib/billingRules';
@@ -71,34 +72,98 @@ export function PortalInvoicesPage() {
   const selectedSummary = selected ? computeInvoicePaymentSummary(selected, selectedPayments, selectedAdjustments) : null;
 
   return (
-    <div className="space-y-5">
-      {/* Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="card-surface p-4">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">Total Invoiced</p>
-          <p className="mt-1 text-[22px] font-semibold tabular-nums text-[var(--text-primary)]">{formatINR(totalBilledPaise)}</p>
+    <div className="space-y-4">
+      {/* Unified 3-Column Summary Strip (matches Sleek mobile design) */}
+      <section aria-label="Billing totals" className="card-surface overflow-hidden">
+        <div className="grid grid-cols-3 divide-x divide-[var(--border-default)]">
+          <div className="p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              Total Invoiced
+            </p>
+            <p className="mt-1 text-[15px] sm:text-[20px] font-semibold tabular-nums text-[var(--text-primary)] truncate">
+              {formatINR(totalBilledPaise, { compact: true })}
+            </p>
+          </div>
+          <div className="p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              Verified Paid
+            </p>
+            <p className="mt-1 text-[15px] sm:text-[20px] font-semibold tabular-nums text-[var(--status-success-text)] truncate">
+              {formatINR(totalPaidPaise, { compact: true })}
+            </p>
+          </div>
+          <div className="p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              Outstanding
+            </p>
+            <p className="mt-1 text-[15px] sm:text-[20px] font-semibold tabular-nums text-[var(--text-primary)] truncate">
+              {formatINR(totalDuePaise, { compact: true })}
+            </p>
+          </div>
         </div>
-        <div className="card-surface p-4">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">Verified Paid</p>
-          <p className="mt-1 text-[22px] font-semibold tabular-nums text-[var(--status-success-text)]">{formatINR(totalPaidPaise)}</p>
-        </div>
-        <div className="card-surface p-4">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">Outstanding Balance</p>
-          <p className="mt-1 text-[22px] font-semibold tabular-nums text-[var(--text-primary)]">{formatINR(totalDuePaise)}</p>
-        </div>
+      </section>
+
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <p className="text-[12px] text-[var(--text-muted)]">All amounts in INR</p>
+        <Link to="/portal/payments" className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--accent-primary)] hover:underline">
+          <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+          Payment History
+        </Link>
       </div>
 
-      {/* Invoices Table */}
-      <div className="card-surface overflow-x-auto">
+      {/* Mobile Invoice Cards (Sleek native-app cards, zero horizontal scroll) */}
+      <div className="space-y-3 md:hidden">
+        {visibleInvoices.map((inv) => {
+          const eff = getEffectiveInvoiceStatus(inv);
+          const meta = INVOICE_STATUS_META[eff];
+          return (
+            <article key={inv.id} className="card-surface p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Invoice</p>
+                  <p className="text-[16px] font-semibold tabular-nums text-[var(--text-primary)]">{inv.invoiceNumber}</p>
+                </div>
+                <Badge tone={meta.tone}>{meta.label}</Badge>
+              </div>
+
+              <div className="flex items-end justify-between gap-3">
+                <div className="text-[12px] text-[var(--text-muted)] tabular-nums">
+                  <p>{formatShortDateIN(inv.billingPeriodStart)} – {formatShortDateIN(inv.billingPeriodEnd)}</p>
+                  <p>Due {formatDateIN(inv.dueDate)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Balance</p>
+                  <p className="text-[17px] font-semibold tabular-nums text-[var(--text-primary)]">
+                    {formatINR(inv.balancePaise, { compact: true })}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Button variant="secondary" size="sm" className="h-9 justify-center" onClick={() => setSelected(inv)}>
+                  View
+                </Button>
+                <Button variant="secondary" size="sm" className="h-9 justify-center" onClick={() => handleDownload(inv)}>
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Download PDF
+                </Button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Desktop Invoices Table */}
+      <div className="hidden md:block card-surface overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               <th className="px-5 py-3">Invoice #</th>
-              <th className="px-3 py-3 hidden sm:table-cell">Billing Period</th>
-              <th className="px-3 py-3 hidden md:table-cell">Issued</th>
-              <th className="px-3 py-3 hidden sm:table-cell">Due</th>
+              <th className="px-3 py-3">Billing Period</th>
+              <th className="px-3 py-3">Issued</th>
+              <th className="px-3 py-3">Due</th>
               <th className="px-3 py-3 text-right">Total</th>
-              <th className="px-3 py-3 text-right hidden md:table-cell">Paid</th>
+              <th className="px-3 py-3 text-right">Paid</th>
               <th className="px-3 py-3 text-right">Balance</th>
               <th className="px-3 py-3">Status</th>
               <th className="px-5 py-3 text-right">Actions</th>
@@ -111,19 +176,19 @@ export function PortalInvoicesPage() {
               return (
                 <tr key={inv.id} className="hover:bg-[var(--bg-subtle)]/35 transition-colors">
                   <td className="px-5 py-3 font-medium tabular-nums text-[var(--text-primary)]">{inv.invoiceNumber}</td>
-                  <td className="px-3 py-3 tabular-nums text-[var(--text-muted)] hidden sm:table-cell whitespace-nowrap">
+                  <td className="px-3 py-3 tabular-nums text-[var(--text-muted)] whitespace-nowrap">
                     {formatShortDateIN(inv.billingPeriodStart)} – {formatShortDateIN(inv.billingPeriodEnd)}
                   </td>
-                  <td className="px-3 py-3 tabular-nums text-[var(--text-muted)] hidden md:table-cell whitespace-nowrap">{formatDateIN(inv.issueDate)}</td>
-                  <td className="px-3 py-3 tabular-nums text-[var(--text-muted)] hidden sm:table-cell whitespace-nowrap">{formatDateIN(inv.dueDate)}</td>
+                  <td className="px-3 py-3 tabular-nums text-[var(--text-muted)] whitespace-nowrap">{formatDateIN(inv.issueDate)}</td>
+                  <td className="px-3 py-3 tabular-nums text-[var(--text-muted)] whitespace-nowrap">{formatDateIN(inv.dueDate)}</td>
                   <td className="px-3 py-3 text-right tabular-nums font-medium text-[var(--text-primary)]">{formatINR(inv.grandTotalPaise)}</td>
-                  <td className="px-3 py-3 text-right tabular-nums text-[var(--status-success-text)] hidden md:table-cell">{formatINR(inv.amountPaidPaise)}</td>
+                  <td className="px-3 py-3 text-right tabular-nums text-[var(--status-success-text)]">{formatINR(inv.amountPaidPaise)}</td>
                   <td className="px-3 py-3 text-right tabular-nums font-semibold text-[var(--text-primary)]">{formatINR(inv.balancePaise)}</td>
                   <td className="px-3 py-3"><Badge tone={meta.tone}>{meta.label}</Badge></td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
                       <Button variant="secondary" size="sm" onClick={() => setSelected(inv)}>
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" /> View
+                        View
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => handleDownload(inv)}>
                         <Download className="h-3.5 w-3.5" aria-hidden="true" /> PDF
@@ -162,9 +227,7 @@ export function PortalInvoicesPage() {
         {selected && selectedSummary && (
           <div className="space-y-5 text-[13px]">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-[var(--bg-subtle)]/60 p-3">
-              <div>
-                <p className="text-[12px] text-[var(--text-muted)]">Issued {formatDateIN(selected.issueDate)} · Due {formatDateIN(selected.dueDate)}</p>
-              </div>
+              <p className="text-[12px] text-[var(--text-muted)]">Issued {formatDateIN(selected.issueDate)} · Due {formatDateIN(selected.dueDate)}</p>
               <Badge tone={INVOICE_STATUS_META[getEffectiveInvoiceStatus(selected)].tone}>
                 {INVOICE_STATUS_META[getEffectiveInvoiceStatus(selected)].label}
               </Badge>

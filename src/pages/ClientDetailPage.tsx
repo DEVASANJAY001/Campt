@@ -61,7 +61,7 @@ const TABS: { id: DetailTab; label: string }[] = [
 
 export function ClientDetailPage() {
   const { clientId } = useParams<{ clientId: string }>();
-  const { state, updateVideoStatus, updateInvoiceStatus, verifyPayment, setClientAccountStatus } = useDataStore();
+  const { state, updateClient, updateVideoStatus, updateInvoiceStatus, verifyPayment, setClientAccountStatus } = useDataStore();
   const { pushToast } = useToast();
 
   const [tab, setTab] = useState<DetailTab>('overview');
@@ -72,6 +72,8 @@ export function ClientDetailPage() {
   const [payOpen, setPayOpen] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState<AccountStatus | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
+  const [mgmtConfirmOpen, setMgmtConfirmOpen] = useState(false);
+  const [mgmtBusy, setMgmtBusy] = useState(false);
 
   const client = state.clients.find((c) => c.id === clientId);
   const monthKey = currentMonthKey();
@@ -137,6 +139,42 @@ export function ClientDetailPage() {
   }
 
   const addonServices = state.services.filter((s) => s.category === 'addon' && s.isActive);
+  const catalogMgmtFeePaise = state.services.find((s) => s.code === 'YT_MGMT')?.defaultPricePaise ?? 150000;
+  const hasManagement = (activePackage?.channelManagementFeePaise ?? 0) > 0;
+  const handleConfirmToggleMgmt = async () => {
+    if (!activePackage) return;
+    setMgmtBusy(true);
+    try {
+      const nextFeePaise = hasManagement ? 0 : catalogMgmtFeePaise;
+      await updateClient(client.id, {
+        name: client.name,
+        channelName: client.channelName,
+        email: client.email,
+        phone: client.phone,
+        youtubeChannelUrl: client.youtubeChannelUrl,
+        serviceStartDate: client.serviceStartDate,
+        billingCycleStartDay: client.billingCycleStartDay,
+        paymentDueDays: client.paymentDueDays,
+        monthlyVideoTarget: activePackage.monthlyVideoTarget,
+        editingRatePaise: activePackage.editingRatePaise,
+        channelManagementFeePaise: nextFeePaise,
+        advancePaymentPercent: activePackage.advancePaymentPercent,
+        serviceRateOverrides: activePackage.serviceRateOverrides,
+        notes: client.notes,
+        accountStatus: client.accountStatus,
+      });
+      pushToast(
+        hasManagement
+          ? `Removed Channel Management from "${client.channelName}". Historical rate archived.`
+          : `Added Channel Management (${formatINR(nextFeePaise, { compact: true })}/mo) to "${client.channelName}".`,
+      );
+      setMgmtConfirmOpen(false);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to update plan.', 'error');
+    } finally {
+      setMgmtBusy(false);
+    }
+  };
   const monthlyPackagePaise = activePackage
     ? activePackage.monthlyVideoTarget * activePackage.editingRatePaise + activePackage.channelManagementFeePaise
     : 0;
@@ -394,6 +432,7 @@ export function ClientDetailPage() {
             videos={clientVideos}
             monthKey={monthKey}
             onEditPackage={() => setEditOpen(true)}
+            onToggleChannelManagement={activePackage ? () => setMgmtConfirmOpen(true) : undefined}
           />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-5 card-surface p-5 space-y-4">
@@ -838,6 +877,24 @@ export function ClientDetailPage() {
               ? 'Deactivate'
               : 'Activate'
         }
+      />
+      <ConfirmDialog
+        open={mgmtConfirmOpen}
+        onClose={() => setMgmtConfirmOpen(false)}
+        onConfirm={() => void handleConfirmToggleMgmt()}
+        loading={mgmtBusy}
+        variant={hasManagement ? 'danger' : 'primary'}
+        title={
+          hasManagement
+            ? `Remove Channel Management from "${client.channelName}"?`
+            : `Add Channel Management to "${client.channelName}"?`
+        }
+        description={
+          hasManagement
+            ? 'The previous package version will be archived safely. Future invoices will include video editing only until you add Channel Management back.'
+            : `The previous package version will be archived safely. Channel Management (${formatINR(catalogMgmtFeePaise, { compact: true })}/month) will be added to the active plan.`
+        }
+        confirmLabel={hasManagement ? 'Remove Management' : 'Add Management'}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { UploadCloud, CheckSquare, FileText, CalendarDays, ArrowRight, Layers } from 'lucide-react';
+import { UploadCloud, CheckSquare, FileText, CalendarDays, ArrowRight } from 'lucide-react';
 import { useClientPortal } from '../../store/clientPortalStore';
 import { useAuthRole } from '../../store/authRoleStore';
 import { getEffectiveInvoiceStatus } from '../../store/selectors';
@@ -8,6 +8,7 @@ import { currentMonthKey, formatDateIN, formatRelativeTime } from '../../lib/dat
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { PackageBreakdownCard } from '../../components/billing/PackageBreakdownCard';
+import { ChannelSwitcherBar } from '../../components/portal/ChannelSwitcherBar';
 import { VIDEO_STATUS_META } from '../../types/domain';
 
 export function PortalDashboardPage() {
@@ -41,97 +42,131 @@ export function PortalDashboardPage() {
   });
   const outstandingPaise = openInvoices.reduce((sum, i) => sum + i.balancePaise, 0);
 
-  const totalPendingAllChannels = channelsSummary.reduce((s, c) => s + c.pendingApprovals, 0);
-  const totalDueAllChannels = channelsSummary.reduce((s, c) => s + c.outstandingPaise, 0);
-
   return (
-    <div className="space-y-6">
-      {/* Bonus: Combined Multi-Channel Overview Strip (only shown for 2+ linked channels) */}
-      {channelsSummary.length > 1 && (
-        <section
-          aria-label="All channels overview"
-          className="card-surface p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.7} aria-hidden="true" />
-              <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-                All Channels ({channelsSummary.length})
-              </h3>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-[12px]">
-              <Badge tone={totalPendingAllChannels > 0 ? 'warning' : 'neutral'} dot={false}>
-                {totalPendingAllChannels} pending approval{totalPendingAllChannels === 1 ? '' : 's'}
-              </Badge>
-              <Badge tone={totalDueAllChannels > 0 ? 'info' : 'success'} dot={false}>
-                Total unpaid: {formatINR(totalDueAllChannels, { compact: true })}
-              </Badge>
-            </div>
-          </div>
+    <div className="space-y-5">
+      {/* Compact Multi-Channel Dropdown Switcher & Combined Totals (2+ channels only) */}
+      <ChannelSwitcherBar
+        channels={channelsSummary}
+        activeClientId={clientId}
+        onSelect={setActiveClientId}
+      />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {channelsSummary.map((ch) => {
-              const isCurrent = ch.clientId === clientId;
-              return (
-                <button
-                  key={ch.clientId}
-                  type="button"
-                  onClick={() => setActiveClientId(ch.clientId)}
-                  className={`rounded-[9px] border px-3.5 py-2.5 text-left transition-colors ${
-                    isCurrent
-                      ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]/60'
-                      : 'border-[var(--border-default)] bg-[var(--bg-subtle)]/35 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
-                      {ch.channelName}
-                    </p>
-                    {isCurrent && (
-                      <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--accent-primary)]">
-                        Viewing
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-[11.5px] text-[var(--text-muted)] tabular-nums">
-                    {ch.pendingApprovals} to approve · {formatINR(ch.outstandingPaise, { compact: true })} due
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Welcome Banner */}
-      <div className="card-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-[19px] font-semibold text-[var(--text-primary)]">
-            Welcome back, {client?.name || 'Creator'}
+      {/* Welcome Banner — clean & concise on mobile (plan details live in PackageBreakdownCard below) */}
+      <div className="card-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[18px] sm:text-[19px] font-semibold tracking-[-0.015em] text-[var(--text-primary)] truncate">
+            Hi, {client?.name || 'Creator'}
           </h2>
-          <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">
+          <p className="mt-0.5 text-[12.5px] sm:text-[13px] text-[var(--text-muted)] truncate">
             {client?.channelName}
-            {activePackage
-              ? ` · Package: ${activePackage.monthlyVideoTarget} videos/month (${formatINR(activePackage.editingRatePaise, { compact: true })}/video + ${formatINR(activePackage.channelManagementFeePaise, { compact: true })} management)`
-              : ''}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/portal/submit">
-            <Button variant="primary" size="sm">
-              <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          <Link to="/portal/submit" className={awaitingCount > 0 ? '' : 'col-span-2 sm:col-span-1'}>
+            <Button variant="primary" size="sm" className="w-full h-10 sm:h-9 justify-center">
+              <UploadCloud className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Submit Footage
             </Button>
           </Link>
           {awaitingCount > 0 && (
             <Link to="/portal/approvals">
-              <Button variant="secondary" size="sm">
-                <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
+              <Button variant="secondary" size="sm" className="w-full h-10 sm:h-9 justify-center">
+                <CheckSquare className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 Review ({awaitingCount})
               </Button>
             </Link>
           )}
         </div>
+      </div>
+
+      {/* Sleek Unified 3×2 Video Status Grid (hairline dividers inside one crisp card) */}
+      <section aria-label="Video status summary" className="card-surface overflow-hidden">
+        <div className="grid grid-cols-3 lg:grid-cols-6">
+          {[
+            { label: 'Received', val: activePackage ? `${receivedThisMonth}` : String(receivedThisMonth), sub: activePackage ? `/${activePackage.monthlyVideoTarget}` : '', to: '/portal/videos' },
+            { label: 'Editing', val: String(editingCount), sub: '', to: '/portal/videos' },
+            { label: 'Approval', val: String(awaitingCount), sub: '', to: '/portal/approvals', highlight: awaitingCount > 0 },
+            { label: 'Approved', val: String(approvedCount), sub: '', to: '/portal/videos' },
+            { label: 'Scheduled', val: String(scheduledVideos.length), sub: '', to: '/portal/calendar' },
+            { label: 'Published', val: String(publishedCount), sub: '', to: '/portal/published' },
+          ].map((item, idx) => (
+            <Link
+              key={item.label}
+              to={item.to}
+              className={`px-3.5 py-3 sm:px-4 sm:py-3.5 transition-colors hover:bg-[var(--bg-subtle)]/55 active:bg-[var(--bg-subtle)] border-[var(--border-default)] ${
+                idx % 3 !== 0 ? 'border-l' : ''
+              } ${idx >= 3 ? 'border-t lg:border-t-0' : ''} ${
+                idx >= 3 ? 'lg:border-l' : ''
+              }`}
+            >
+              <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)] truncate">
+                {item.label}
+              </p>
+              <p
+                className={`mt-1 text-[20px] sm:text-[22px] font-semibold tabular-nums leading-tight ${
+                  item.highlight ? 'text-[var(--status-warning-text)]' : 'text-[var(--text-primary)]'
+                }`}
+              >
+                {item.val}
+                {item.sub && (
+                  <span className="text-[13px] font-normal text-[var(--text-muted)]">{item.sub}</span>
+                )}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Side-by-side Balance & Next Upload cards even on mobile */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <Link
+          to="/portal/invoices"
+          className="card-surface p-3.5 sm:p-5 flex flex-col justify-between gap-2 transition-colors hover:border-[var(--border-strong)] active:bg-[var(--bg-subtle)]/50"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[10.5px] sm:text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              Outstanding Balance
+            </p>
+            <FileText className="h-4 w-4 shrink-0 text-[var(--text-muted)] hidden sm:block" strokeWidth={1.6} aria-hidden="true" />
+          </div>
+          <div>
+            <p className="text-[18px] sm:text-[23px] font-semibold tabular-nums text-[var(--text-primary)] leading-tight">
+              {formatINR(outstandingPaise, { compact: true })}
+            </p>
+            <p className={`mt-1 text-[11.5px] ${openInvoices.length > 0 ? 'text-[var(--status-warning-text)]' : 'text-[var(--status-success-text)]'}`}>
+              {openInvoices.length > 0 ? `• ${openInvoices.length} unpaid` : '• All settled'}
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          to="/portal/calendar"
+          className="card-surface p-3.5 sm:p-5 flex flex-col justify-between gap-2 transition-colors hover:border-[var(--border-strong)] active:bg-[var(--bg-subtle)]/50"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[10.5px] sm:text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              Next Upload
+            </p>
+            <CalendarDays className="h-4 w-4 shrink-0 text-[var(--text-muted)] hidden sm:block" strokeWidth={1.6} aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            {scheduledVideos[0] ? (
+              <>
+                <p className="text-[18px] sm:text-[21px] font-semibold tabular-nums text-[var(--text-primary)] leading-tight truncate">
+                  {formatDateIN(scheduledVideos[0].scheduledPublishDate).replace(/\s\d{4}$/, '')}
+                </p>
+                <p className="mt-1 text-[11.5px] text-[var(--text-muted)] truncate">
+                  {scheduledVideos[0].scheduledTime ? `${scheduledVideos[0].scheduledTime} IST` : scheduledVideos[0].title}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-[16px] sm:text-[18px] font-semibold text-[var(--text-primary)] leading-tight">—</p>
+                <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">None scheduled</p>
+              </>
+            )}
+          </div>
+        </Link>
       </div>
 
       {/* Clear Monthly Plan & Live Video-Count Charge Breakdown */}
@@ -141,69 +176,6 @@ export function PortalDashboardPage() {
         monthKey={monthKey}
         readOnly
       />
-
-      {/* Real Video Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          { label: 'Received (Month)', val: activePackage ? `${receivedThisMonth}/${activePackage.monthlyVideoTarget}` : String(receivedThisMonth) },
-          { label: 'Editing', val: String(editingCount) },
-          { label: 'Awaiting Approval', val: String(awaitingCount) },
-          { label: 'Approved', val: String(approvedCount) },
-          { label: 'Scheduled', val: String(scheduledVideos.length) },
-          { label: 'Published', val: String(publishedCount) },
-        ].map((item) => (
-          <div key={item.label} className="card-surface p-4">
-            <p className="text-[11.5px] font-medium text-[var(--text-muted)]">{item.label}</p>
-            <p className="mt-1 text-[22px] font-semibold tabular-nums text-[var(--text-primary)]">{item.val}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Billing Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="card-surface p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-[12.5px] font-medium text-[var(--text-muted)]">Outstanding Balance</p>
-            <p className="mt-1 text-[24px] font-semibold tabular-nums text-[var(--text-primary)]">
-              {formatINR(outstandingPaise)}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
-              {openInvoices.length} pending {openInvoices.length === 1 ? 'invoice' : 'invoices'}
-            </p>
-          </div>
-          <Link to="/portal/invoices">
-            <Button variant="secondary" size="sm">
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              View Invoices
-            </Button>
-          </Link>
-        </div>
-
-        <div className="card-surface p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-[12.5px] font-medium text-[var(--text-muted)]">Next Scheduled Upload</p>
-            {scheduledVideos[0] ? (
-              <>
-                <p className="mt-1 text-[15px] font-semibold text-[var(--text-primary)] line-clamp-1">
-                  {scheduledVideos[0].title}
-                </p>
-                <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)] tabular-nums">
-                  {formatDateIN(scheduledVideos[0].scheduledPublishDate)}
-                  {scheduledVideos[0].scheduledTime ? ` at ${scheduledVideos[0].scheduledTime}` : ''}
-                </p>
-              </>
-            ) : (
-              <p className="mt-1 text-[14px] text-[var(--text-muted)]">No uploads scheduled yet</p>
-            )}
-          </div>
-          <Link to="/portal/calendar">
-            <Button variant="secondary" size="sm">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              Calendar
-            </Button>
-          </Link>
-        </div>
-      </div>
 
       {/* Upcoming + Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

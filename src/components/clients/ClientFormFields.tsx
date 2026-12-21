@@ -16,6 +16,7 @@ export function ClientFormFields({
   accountStatus,
   onAccountStatusChange,
   pricingChangedHint = false,
+  defaultManagementFeeRupees = '1500',
 }: {
   idPrefix: string;
   values: ClientFormValues;
@@ -26,10 +27,17 @@ export function ClientFormFields({
   accountStatus?: AccountStatus;
   onAccountStatusChange?: (status: AccountStatus) => void;
   pricingChangedHint?: boolean;
+  defaultManagementFeeRupees?: string;
 }) {
   const [addonsOpen, setAddonsOpen] = useState(
     Object.values(values.serviceRateOverridesRupees).some((v) => v.trim() !== ''),
   );
+  const [savedMgmtFee, setSavedMgmtFee] = useState(() =>
+    (Number(values.channelManagementFeeRupees) || 0) > 0
+      ? values.channelManagementFeeRupees
+      : defaultManagementFeeRupees,
+  );
+  const includeManagement = (Number(values.channelManagementFeeRupees) || 0) > 0;
 
   const estimatedTotalPaise = (() => {
     try {
@@ -170,14 +178,23 @@ export function ClientFormFields({
               error={Boolean(errors.editingRateRupees)}
             />
           </FieldWrapper>
-          <FieldWrapper id={`${idPrefix}-mgmt`} label="Mgmt Fee (₹)" required error={errors.channelManagementFeeRupees}>
+          <FieldWrapper
+            id={`${idPrefix}-mgmt`}
+            label="Mgmt Fee (₹)"
+            required={includeManagement}
+            error={errors.channelManagementFeeRupees}
+          >
             <TextInput
               id={`${idPrefix}-mgmt`}
               type="number"
               min={0}
               step="1"
-              value={values.channelManagementFeeRupees}
-              onChange={(e) => onChange({ channelManagementFeeRupees: e.target.value })}
+              disabled={!includeManagement}
+              value={includeManagement ? values.channelManagementFeeRupees : '0'}
+              onChange={(e) => {
+                setSavedMgmtFee(e.target.value);
+                onChange({ channelManagementFeeRupees: e.target.value });
+              }}
               error={Boolean(errors.channelManagementFeeRupees)}
             />
           </FieldWrapper>
@@ -193,6 +210,34 @@ export function ClientFormFields({
             />
           </FieldWrapper>
         </div>
+
+        {/* Add / Remove Channel Management toggle */}
+        <label className="flex items-center justify-between gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2.5 text-[12.5px] cursor-pointer">
+          <div>
+            <span className="font-medium text-[var(--text-primary)]">Include YouTube Channel Management</span>
+            <p className="text-[11.5px] text-[var(--text-muted)]">
+              {includeManagement
+                ? 'Uploads, scheduling, titles, tags, playlists & Studio monitoring included.'
+                : 'Editing-only plan — Channel Management fee is ₹0 and omitted from invoices.'}
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={includeManagement}
+            onChange={(e) => {
+              if (e.target.checked) {
+                const restore = Number(savedMgmtFee) > 0 ? savedMgmtFee : defaultManagementFeeRupees;
+                onChange({ channelManagementFeeRupees: restore });
+              } else {
+                if ((Number(values.channelManagementFeeRupees) || 0) > 0) {
+                  setSavedMgmtFee(values.channelManagementFeeRupees);
+                }
+                onChange({ channelManagementFeeRupees: '0' });
+              }
+            }}
+            className="h-4 w-4 shrink-0 rounded accent-[var(--accent-primary)]"
+          />
+        </label>
 
         {pricingChangedHint && (
           <div className="flex items-start gap-2 rounded-[7px] border border-[var(--accent-primary)]/30 bg-[var(--accent-soft)] px-3 py-2 text-[12px] text-[var(--accent-soft-text)]">
