@@ -143,13 +143,13 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
 
   const renderDesktopNav = () => (
     <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] border-r border-[var(--sidebar-border)]">
-      <div className="flex h-16 shrink-0 items-center justify-between px-4 border-b border-[var(--sidebar-border)]">
+      <div className="flex h-14 shrink-0 items-center justify-between px-4 border-b border-[var(--sidebar-border)]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#2563eb] text-white">
             <Play className="h-4 w-4 fill-current" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-semibold text-white leading-tight">
+            <p className="truncate text-[13.5px] font-semibold text-white leading-tight">
               {settings.businessName || 'Client Portal'}
             </p>
             <p className="truncate text-[11px] text-[var(--sidebar-text-muted)] leading-tight">
@@ -161,10 +161,10 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
 
       {/* Channel Switcher — shown ONLY when creator owns 2+ linked YouTube channels */}
       {linkedChannels.length > 1 && (
-        <div className="shrink-0 border-b border-[var(--sidebar-border)] px-3 py-3">
+        <div className="shrink-0 border-b border-[var(--sidebar-border)] px-3 py-2.5">
           <label
             htmlFor="portal-channel-switcher"
-            className="mb-1.5 flex items-center gap-1.5 px-1 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-muted)]"
+            className="mb-1 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-muted)]"
           >
             <Layers className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
             Channel ({linkedChannels.length})
@@ -174,7 +174,7 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
             aria-label="Switch YouTube channel"
             value={clientId ?? ''}
             onChange={(e) => setActiveClientId(e.target.value)}
-            className="h-9 w-full rounded-[7px] border border-white/15 bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white focus:border-[#3b82f6] focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/35"
+            className="h-8 w-full rounded-[7px] border border-white/15 bg-white/[0.06] px-2.5 text-[12px] font-medium text-white focus:border-[#3b82f6] focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/35"
           >
             {linkedChannels.map((ch) => (
               <option key={ch.id} value={ch.id} className="bg-[#0f172a] text-white">
@@ -185,10 +185,10 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <nav aria-label="Client portal navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <nav aria-label="Client portal navigation" className="no-scrollbar flex-1 overflow-y-auto px-2.5 py-2.5 space-y-3">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="px-2.5 mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-muted)]">
+            <p className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-muted)]">
               {group.label}
             </p>
             <ul className="space-y-0.5">
@@ -203,7 +203,7 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
                       end={item.end}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center justify-between gap-2 rounded-[7px] px-2.5 py-2 text-[13.5px] font-medium transition-colors',
+                          'flex items-center justify-between gap-2 rounded-[7px] px-2.5 py-1.5 text-[13px] font-medium transition-colors',
                           isActive
                             ? 'bg-[#2563eb] text-white'
                             : 'text-[var(--sidebar-text)] hover:bg-[var(--sidebar-hover)] hover:text-white',
@@ -215,7 +215,7 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
                           <span className="flex items-center gap-2.5 min-w-0">
                             <Icon
                               className={cn(
-                                'h-[17px] w-[17px] shrink-0',
+                                'h-4 w-4 shrink-0',
                                 isActive ? 'text-white' : 'text-[var(--sidebar-text-muted)]',
                               )}
                               strokeWidth={isActive ? 1.9 : 1.65}
@@ -226,7 +226,7 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
                           {count > 0 && (
                             <span
                               className={cn(
-                                'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
+                                'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold tabular-nums',
                                 isActive
                                   ? 'bg-white/20 text-white'
                                   : 'bg-[#d97706]/25 text-[#fcd34d]',
@@ -246,8 +246,8 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-[var(--sidebar-border)] p-3">
-        <div className="flex items-center gap-2.5 rounded-[8px] bg-white/[0.04] px-2.5 py-2">
+      <div className="shrink-0 border-t border-[var(--sidebar-border)] p-2.5">
+        <div className="flex items-center gap-2.5 rounded-[8px] bg-white/[0.04] px-2.5 py-1.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1e293b] text-[12px] font-semibold text-white">
             {displayInitial}
           </div>
@@ -380,7 +380,7 @@ export function ClientPortalLayout({ children }: { children: ReactNode }) {
       )}
 
       {/* Grouped thumb-friendly navigation */}
-      <nav aria-label="Mobile client portal navigation" className="flex-1 overflow-y-auto px-3 py-3.5 space-y-5">
+      <nav aria-label="Mobile client portal navigation" className="no-scrollbar flex-1 overflow-y-auto px-3 py-3.5 space-y-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
             <p className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
