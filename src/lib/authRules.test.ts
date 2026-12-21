@@ -42,10 +42,12 @@ describe('authRules (role routing, email mapping uniqueness & admin protection)'
 
   it('detects existing registered users for Scenario B auto-linking', () => {
     const users = [
+      { uid: 'u0', role: 'admin', displayName: 'Manual Admin', createdAt: '', updatedAt: '' } as unknown as UserAccount,
       { uid: 'u1', email: 'Pending.Client@gmail.com', role: 'pending', displayName: 'Test', createdAt: '', updatedAt: '' },
     ] as UserAccount[];
     expect(findExistingUserByEmail(users, 'pending.client@gmail.com')?.uid).toBe('u1');
     expect(findExistingUserByEmail(users, 'missing@gmail.com')).toBeUndefined();
+    expect(normalizeEmail(undefined)).toBe('');
   });
 
   it('protects primary admin and blocks self-revocation', () => {

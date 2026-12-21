@@ -1,7 +1,7 @@
 import type { AdminInvitation, Client, UserAccount } from '../types/domain';
 
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+export function normalizeEmail(email?: string | null): string {
+  return String(email ?? '').trim().toLowerCase();
 }
 
 export function isValidEmail(email: string): boolean {
@@ -113,7 +113,7 @@ export function findExistingUserByEmail(
 ): UserAccount | undefined {
   const target = normalizeEmail(email);
   if (!target) return undefined;
-  return users.find((u) => normalizeEmail(u.email) === target);
+  return users.find((u) => Boolean(u.email) && normalizeEmail(u.email) === target);
 }
 
 /**

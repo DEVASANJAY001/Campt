@@ -42,7 +42,7 @@ export function AdminManagementSection() {
   const allUsers = state.portalAccounts ?? [];
   const admins = allUsers
     .filter((u) => u.role === 'admin')
-    .sort((a, b) => Number(Boolean(b.isPrimaryAdmin)) - Number(Boolean(a.isPrimaryAdmin)) || a.email.localeCompare(b.email));
+    .sort((a, b) => Number(Boolean(b.isPrimaryAdmin)) - Number(Boolean(a.isPrimaryAdmin)) || (a.email || '').localeCompare(b.email || ''));
   const invites = state.adminInvitations ?? [];
 
   const actorUid = firebaseUser?.uid ?? '';
