@@ -34,36 +34,36 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { pushToast } = useToast();
 
-  const [businessName, setBusinessName] = useState(state.settings.businessName);
+  const [businessName, setBusinessName] = useState(state.settings.businessName ?? '');
   const [logoUrl, setLogoUrl] = useState(state.settings.logoUrl ?? '');
   const [website, setWebsite] = useState(state.settings.website ?? '');
-  const [email, setEmail] = useState(state.settings.email);
-  const [phone, setPhone] = useState(state.settings.phone);
-  const [address, setAddress] = useState(state.settings.address);
-  const [invoicePrefix, setInvoicePrefix] = useState(state.settings.invoicePrefix);
-  const [nextInvoiceSeq, setNextInvoiceSeq] = useState(String(state.settings.nextInvoiceSequence));
-  const [defaultTaxRatePercent, setDefaultTaxRatePercent] = useState(String(state.settings.defaultTaxRatePercent));
-  const [defaultPaymentTermsDays, setDefaultPaymentTermsDays] = useState(String(state.settings.defaultPaymentTermsDays));
+  const [email, setEmail] = useState(state.settings.email ?? '');
+  const [phone, setPhone] = useState(state.settings.phone ?? '');
+  const [address, setAddress] = useState(state.settings.address ?? '');
+  const [invoicePrefix, setInvoicePrefix] = useState(state.settings.invoicePrefix ?? 'INV');
+  const [nextInvoiceSeq, setNextInvoiceSeq] = useState(String(state.settings.nextInvoiceSequence ?? 1001));
+  const [defaultTaxRatePercent, setDefaultTaxRatePercent] = useState(String(state.settings.defaultTaxRatePercent ?? 0));
+  const [defaultPaymentTermsDays, setDefaultPaymentTermsDays] = useState(String(state.settings.defaultPaymentTermsDays ?? 7));
   const [defaultAdvancePercent, setDefaultAdvancePercent] = useState(String(state.settings.defaultAdvancePercent ?? 50));
   const [timezone, setTimezone] = useState(state.settings.timezone ?? 'Asia/Kolkata');
-  const [paymentInstructions, setPaymentInstructions] = useState(state.settings.paymentInstructions);
+  const [paymentInstructions, setPaymentInstructions] = useState(state.settings.paymentInstructions ?? '');
   const [serviceDrafts, setServiceDrafts] = useState<Record<string, string>>({});
   const [logFilter, setLogFilter] = useState('all');
 
   useEffect(() => {
-    setBusinessName(state.settings.businessName);
+    setBusinessName(state.settings.businessName ?? '');
     setLogoUrl(state.settings.logoUrl ?? '');
     setWebsite(state.settings.website ?? '');
-    setEmail(state.settings.email);
-    setPhone(state.settings.phone);
-    setAddress(state.settings.address);
-    setInvoicePrefix(state.settings.invoicePrefix);
-    setNextInvoiceSeq(String(state.settings.nextInvoiceSequence));
-    setDefaultTaxRatePercent(String(state.settings.defaultTaxRatePercent));
-    setDefaultPaymentTermsDays(String(state.settings.defaultPaymentTermsDays));
+    setEmail(state.settings.email ?? '');
+    setPhone(state.settings.phone ?? '');
+    setAddress(state.settings.address ?? '');
+    setInvoicePrefix(state.settings.invoicePrefix ?? 'INV');
+    setNextInvoiceSeq(String(state.settings.nextInvoiceSequence ?? 1001));
+    setDefaultTaxRatePercent(String(state.settings.defaultTaxRatePercent ?? 0));
+    setDefaultPaymentTermsDays(String(state.settings.defaultPaymentTermsDays ?? 7));
     setDefaultAdvancePercent(String(state.settings.defaultAdvancePercent ?? 50));
     setTimezone(state.settings.timezone ?? 'Asia/Kolkata');
-    setPaymentInstructions(state.settings.paymentInstructions);
+    setPaymentInstructions(state.settings.paymentInstructions ?? '');
   }, [state.settings]);
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export function SettingsPage() {
 
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
-    const parsedSeq = Math.max(state.settings.nextInvoiceSequence, Math.round(Number(nextInvoiceSeq) || 1001));
+    const parsedSeq = Math.max(state.settings.nextInvoiceSequence ?? 1001, Math.round(Number(nextInvoiceSeq) || 1001));
     updateSettings({
       businessName: businessName.trim(),
       logoUrl: logoUrl.trim() || undefined,

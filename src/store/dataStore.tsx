@@ -398,6 +398,28 @@ export function DataStoreProvider({ children }: { children: ReactNode }) {
             ...prev,
             isDemoMode: false,
             ...patch,
+            // Deep-merge settings so a partial Firestore doc never wipes defaults to undefined
+            settings: patch.settings
+              ? {
+                  ...prev.settings,
+                  ...patch.settings,
+                  adminName: patch.settings.adminName || prev.settings.adminName,
+                  adminEmail: patch.settings.adminEmail || prev.settings.adminEmail,
+                  nextInvoiceSequence:
+                    Number.isFinite(Number(patch.settings.nextInvoiceSequence)) &&
+                    Number(patch.settings.nextInvoiceSequence) > 0
+                      ? Number(patch.settings.nextInvoiceSequence)
+                      : prev.settings.nextInvoiceSequence,
+                  defaultTaxRatePercent: Number.isFinite(Number(patch.settings.defaultTaxRatePercent))
+                    ? Number(patch.settings.defaultTaxRatePercent)
+                    : prev.settings.defaultTaxRatePercent,
+                  defaultPaymentTermsDays:
+                    Number.isFinite(Number(patch.settings.defaultPaymentTermsDays)) &&
+                    Number(patch.settings.defaultPaymentTermsDays) > 0
+                      ? Number(patch.settings.defaultPaymentTermsDays)
+                      : prev.settings.defaultPaymentTermsDays,
+                }
+              : prev.settings,
           }));
         },
         () => {
