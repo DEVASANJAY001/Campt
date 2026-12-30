@@ -188,7 +188,7 @@ export function DatePicker({
             role="dialog"
             aria-label="Choose date"
             style={{ top: coords.top, left: coords.left, width: coords.width }}
-            className="fixed z-[90] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-2xl"
+            className="popover-in fixed z-[90] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3"
           >
             {/* Month Header */}
             <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -421,7 +421,7 @@ export function MonthPicker({
             role="dialog"
             aria-label="Choose billing month"
             style={{ top: coords.top, left: coords.left, width: coords.width }}
-            className="fixed z-[90] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-2xl"
+            className="popover-in fixed z-[90] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3"
           >
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <button

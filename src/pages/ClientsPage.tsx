@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   UserPlus,
   Users,
@@ -14,8 +14,9 @@ import {
   ChevronLeft,
   ChevronRight,
   AlertCircle,
-  Loader2,
+  IndianRupee,
 } from 'lucide-react';
+import { TableSkeleton } from '../components/ui/Skeleton';
 import { useDataStore } from '../store/dataStore';
 import { formatINR } from '../lib/money';
 import { currentMonthKey } from '../lib/dates';
@@ -41,6 +42,7 @@ export function ClientsPage() {
   const { state, clientsLoading, clientsError, refreshClients, setClientAccountStatus } = useDataStore();
   const { pushToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus | 'inactive'>('all');
@@ -51,6 +53,15 @@ export function ClientsPage() {
   const [pageSize, setPageSize] = useState(10);
 
   const [addOpen, setAddOpen] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      setAddOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('create');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [editing, setEditing] = useState<{ client: Client; pkg?: ClientPackage } | null>(null);
   const [statusTarget, setStatusTarget] = useState<{ client: Client; nextStatus: AccountStatus } | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
@@ -120,8 +131,11 @@ export function ClientsPage() {
       {/* Header row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-[13px] text-[var(--text-muted)]">
-            Manage creator accounts, per-client INR packages, billing cycles, and production targets.
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
+            Creator Roster
+          </p>
+          <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+            Creator accounts, packages &amp; billing status.
           </p>
         </div>
         <Button variant="primary" size="sm" onClick={() => setAddOpen(true)}>
@@ -134,7 +148,7 @@ export function ClientsPage() {
       {clientsError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] px-4 py-3 text-[13px] text-[var(--status-danger-text)]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] px-4 py-3 text-[13px] text-[var(--status-danger-text)]"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -147,24 +161,38 @@ export function ClientsPage() {
       )}
 
       {/* Compact Summary Strip */}
-      <div className="card-surface grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[var(--border-default)]">
-        <div className="px-4 py-3">
-          <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Active Clients</p>
-          <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">{activeCount}</p>
+      <div className="card-surface grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[var(--border-default)] overflow-hidden">
+        <div className="px-4 py-3.5">
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-success-dot)]" aria-hidden="true" />
+            <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Active Clients</p>
+          </div>
+          <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">{activeCount}</p>
         </div>
-        <div className="px-4 py-3">
-          <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Inactive / Paused</p>
-          <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">{inactiveCount}</p>
+        <div className="px-4 py-3.5">
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning-dot)]" aria-hidden="true" />
+            <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Inactive / Paused</p>
+          </div>
+          <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">{inactiveCount}</p>
         </div>
-        <div className="px-4 py-3">
-          <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Archived</p>
-          <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">{archivedCount}</p>
+        <div className="px-4 py-3.5">
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-neutral-dot)]" aria-hidden="true" />
+            <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Archived</p>
+          </div>
+          <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">{archivedCount}</p>
         </div>
-        <div className="px-4 py-3">
-          <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Active Monthly Retainer Value</p>
-          <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">
-            {formatINR(activeRetainerPaise, { compact: true })}
-          </p>
+        <div className="px-4 py-3.5 bg-[var(--bg-warm-tint)]/75 flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[11.5px] font-medium text-[var(--accent-soft-text)]">Active Monthly Retainer</p>
+            <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">
+              {formatINR(activeRetainerPaise, { compact: true })}
+            </p>
+          </div>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+            <IndianRupee className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
         </div>
       </div>
 
@@ -184,7 +212,7 @@ export function ClientsPage() {
             }}
             aria-label="Search clients by name, email, or YouTube channel"
             placeholder="Search by client name, email, or YouTube channel..."
-            className="h-9 w-full rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-9 pr-3 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
+            className="h-9 w-full rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-9 pr-3 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20 transition-colors"
           />
         </div>
 
@@ -196,7 +224,7 @@ export function ClientsPage() {
               setStatusFilter(e.target.value as typeof statusFilter);
               setPage(1);
             }}
-            className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+            className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
           >
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
@@ -212,7 +240,7 @@ export function ClientsPage() {
               setPaymentFilter(e.target.value as typeof paymentFilter);
               setPage(1);
             }}
-            className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+            className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
           >
             <option value="all">All Payments</option>
             <option value="paid">Paid</option>
@@ -221,15 +249,27 @@ export function ClientsPage() {
             <option value="overdue">Overdue</option>
             <option value="no_invoices">No Invoices</option>
           </select>
+
+          {(search || statusFilter !== 'all' || paymentFilter !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setStatusFilter('all');
+                setPaymentFilter('all');
+                setPage(1);
+              }}
+              className="text-[12px] font-medium text-[var(--accent-primary)] hover:underline px-1.5"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
       {/* Loading / Empty / Table */}
       {clientsLoading ? (
-        <div className="card-surface flex items-center justify-center gap-2.5 py-16 text-[13.5px] text-[var(--text-muted)]">
-          <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
-          Loading clients...
-        </div>
+        <TableSkeleton rows={6} />
       ) : paged.totalItems === 0 ? (
         <EmptyState
           icon={Users}
@@ -256,7 +296,7 @@ export function ClientsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-warm-tint)]/65 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
                   <th
                     className="px-5 py-3"
                     aria-sort={sortField === 'channel' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
@@ -326,11 +366,11 @@ export function ClientsPage() {
                     <tr
                       key={client.id}
                       onClick={() => navigate(`/clients/${client.id}`)}
-                      className="hover:bg-[var(--bg-hover)] cursor-pointer transition-colors"
+                      className="hover:bg-[var(--bg-warm-tint)]/45 cursor-pointer transition-colors"
                     >
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-semibold text-[var(--accent-soft-text)]">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--accent-primary)]/20 bg-[var(--accent-soft)] text-[12px] font-semibold text-[var(--accent-soft-text)]">
                             {client.channelName.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="min-w-0">

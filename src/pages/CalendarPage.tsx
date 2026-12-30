@@ -21,7 +21,9 @@ import {
   LayoutGrid,
   Columns3,
   Square,
+  type LucideIcon,
 } from 'lucide-react';
+import { VectorScheduleCal } from '../components/brand/StudioIcons';
 import { useDataStore } from '../store/dataStore';
 import { selectClientMap } from '../store/selectors';
 import { formatDateIN, formatShortDateIN, todayISO } from '../lib/dates';
@@ -41,6 +43,7 @@ import { VIDEO_STATUS_META, type Video, type VideoStatus } from '../types/domain
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { DatePicker } from '../components/ui/DatePicker';
 import { Modal } from '../components/ui/Modal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { FieldWrapper, TextInput } from '../components/ui/FormField';
@@ -244,22 +247,38 @@ export function CalendarPage() {
 
   return (
     <div className="space-y-5">
-      {/* Top Toolbar */}
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
+            Publishing Schedule
+          </p>
+          <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+            Upload dates, conflict checks &amp; drag-to-reschedule.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" onClick={() => openScheduleModal(undefined, anchorIso)} className="shrink-0">
+          <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+          Schedule Video
+        </Button>
+      </div>
+
+      {/* Period & View Toolbar */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
+          <div className="inline-flex items-center rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
             <button
               type="button"
               onClick={goPrev}
               aria-label="Previous period"
-              className="inline-flex h-9 w-9 items-center justify-center hover:bg-[var(--bg-subtle)] rounded-l-[8px]"
+              className="inline-flex h-9 w-9 items-center justify-center hover:bg-[var(--bg-subtle)] rounded-l-[9px] transition-colors"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setAnchorDate(new Date())}
-              className="h-9 px-3 text-[12.5px] font-medium border-x border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+              className="h-9 px-3 text-[12.5px] font-medium border-x border-[var(--border-default)] hover:bg-[var(--bg-subtle)] transition-colors"
             >
               Today
             </button>
@@ -267,7 +286,7 @@ export function CalendarPage() {
               type="button"
               onClick={goNext}
               aria-label="Next period"
-              className="inline-flex h-9 w-9 items-center justify-center hover:bg-[var(--bg-subtle)] rounded-r-[8px]"
+              className="inline-flex h-9 w-9 items-center justify-center hover:bg-[var(--bg-subtle)] rounded-r-[9px] transition-colors"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -277,14 +296,13 @@ export function CalendarPage() {
             {headerTitle}
           </h2>
 
-          <input
-            type="date"
+          <DatePicker
             aria-label="Jump to date"
             value={anchorIso}
-            onChange={(e) => {
-              if (e.target.value) setAnchorDate(new Date(`${e.target.value}T12:00:00`));
+            onChange={(val) => {
+              if (val) setAnchorDate(new Date(`${val}T12:00:00`));
             }}
-            className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[12.5px] text-[var(--text-secondary)]"
+            className="w-[156px]"
           />
         </div>
 
@@ -292,7 +310,7 @@ export function CalendarPage() {
           <div
             role="group"
             aria-label="Calendar view mode"
-            className="inline-flex rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5"
+            className="inline-flex rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-1"
           >
             {(
               [
@@ -309,10 +327,10 @@ export function CalendarPage() {
                   type="button"
                   onClick={() => setView(opt.id)}
                   aria-pressed={view === opt.id}
-                  className={`inline-flex items-center gap-1 rounded-[6px] px-2.5 py-1.5 text-[12.5px] font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-[12.5px] font-medium transition-all duration-150 ${
                     view === opt.id
-                      ? 'bg-[var(--accent-primary)] text-white'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -321,11 +339,6 @@ export function CalendarPage() {
               );
             })}
           </div>
-
-          <Button variant="primary" size="sm" onClick={() => openScheduleModal(undefined, anchorIso)}>
-            <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
-            Schedule Video
-          </Button>
         </div>
       </div>
 
@@ -336,7 +349,7 @@ export function CalendarPage() {
             aria-label="Filter by video status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | VideoStatus)}
-            className="h-8 rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12px] text-[var(--text-secondary)]"
+            className="h-8 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
           >
             <option value="all">All Statuses</option>
             {(Object.keys(VIDEO_STATUS_META) as VideoStatus[])
@@ -352,7 +365,7 @@ export function CalendarPage() {
             aria-label="Filter by event type"
             value={eventTypeFilter}
             onChange={(e) => setEventTypeFilter(e.target.value as 'all' | CalendarEventType)}
-            className="h-8 rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12px] text-[var(--text-secondary)]"
+            className="h-8 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
           >
             <option value="all">All Events</option>
             {(Object.keys(CALENDAR_EVENT_META) as CalendarEventType[]).map((t) => (
@@ -366,7 +379,7 @@ export function CalendarPage() {
             aria-label="Minimum upload spacing for conflict detection"
             value={minSpacingHours}
             onChange={(e) => setMinSpacingHours(Number(e.target.value))}
-            className="h-8 rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12px] text-[var(--text-secondary)]"
+            className="h-8 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
           >
             <option value={12}>Conflict spacing: 12h</option>
             <option value={24}>Conflict spacing: 24h</option>
@@ -428,7 +441,7 @@ export function CalendarPage() {
             <div className="card-surface overflow-hidden">
               <div className="overflow-x-auto">
                 <div className="min-w-[680px]">
-                  <div className="grid grid-cols-7 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50">
+                  <div className="grid grid-cols-7 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60">
                     {WEEKDAY_LABELS.map((day) => (
                       <div
                         key={day}
@@ -638,7 +651,7 @@ export function CalendarPage() {
               </div>
               {(eventsByDate.get(anchorIso) ?? []).length === 0 ? (
                 <EmptyState
-                  icon={CalendarDays}
+                  icon={VectorScheduleCal as unknown as LucideIcon}
                   title="Nothing scheduled for this day"
                   description="Schedule an approved video or jump to another date."
                 />
@@ -704,7 +717,7 @@ export function CalendarPage() {
           {view === 'agenda' && (
             events.length === 0 ? (
               <EmptyState
-                icon={CalendarDays}
+                icon={VectorScheduleCal as unknown as LucideIcon}
                 title="No calendar events match"
                 description="Clear your filters or schedule an approved video."
               />
@@ -744,14 +757,17 @@ export function CalendarPage() {
           )}
 
           <p className="text-[11.5px] text-[var(--text-muted)]">
-            Drag scheduled upload cards onto another date in Month or Week view to reschedule. Manual scheduling only — automatic YouTube API publishing is disabled for V1.
+            Drag scheduled cards in Month or Week view to reschedule. Manual YouTube publishing only.
           </p>
         </div>
 
         {/* Upcoming Schedules Panel */}
         <aside className="xl:col-span-3 space-y-4">
           <div className="card-surface p-4 space-y-4">
-            <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">Upcoming Schedules</h3>
+            <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <VectorScheduleCal className="h-4 w-4 text-[var(--accent-primary)]" />
+              Upcoming Schedules
+            </h3>
 
             <UpcomingGroup
               title="Today's Uploads"

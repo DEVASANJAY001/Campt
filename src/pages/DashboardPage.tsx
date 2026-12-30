@@ -5,21 +5,25 @@ import { Copy, Check, RefreshCw } from 'lucide-react';
 import { getFirebaseServices, isFirebaseConfigured } from '../lib/firebase';
 import { useToast } from '../components/ui/Toast';
 import {
-  Users,
-  IndianRupee,
   Clock,
   AlertCircle,
-  Film,
   Clapperboard,
   CheckSquare,
-  CalendarClock,
   CheckCircle2,
   UserPlus,
   Video as VideoIcon,
   FilePlus2,
   CreditCard,
   FlaskConical,
+  ArrowRight,
+  type LucideIcon,
 } from 'lucide-react';
+import {
+  VectorClientsGroup,
+  VectorFilmCut,
+  VectorInvoiceRupee,
+  VectorScheduleCal,
+} from '../components/brand/StudioIcons';
 import { useDataStore } from '../store/dataStore';
 import {
   selectClientMap,
@@ -123,13 +127,17 @@ export function DashboardPage() {
     setRecordPayOpen(true);
   };
 
+  const hour = new Date().getHours();
+  const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const adminName = state.settings.adminName?.trim() || 'Studio Admin';
+
   return (
     <div className="space-y-6">
       {/* Sync Error Notice (Real Firestore mode) */}
       {syncStatus === 'error' && (
         <div
           role="alert"
-          className="rounded-[9px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] px-4 py-3 text-[12.5px] text-[var(--status-danger-text)] space-y-2.5"
+          className="rounded-[12px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] px-4 py-3 text-[12.5px] text-[var(--status-danger-text)] space-y-2.5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <p className="flex items-start gap-2 font-medium">
@@ -159,7 +167,7 @@ export function DashboardPage() {
           </div>
 
           {adminDiag && (
-            <div className="rounded-[7px] border border-current/20 bg-[var(--bg-surface)]/80 px-3 py-2 text-[var(--text-primary)] space-y-1.5">
+            <div className="rounded-[8px] border border-current/20 bg-[var(--bg-surface)]/85 px-3 py-2 text-[var(--text-primary)] space-y-1.5">
               <p className="font-medium text-[12px]">{adminDiag.detail}</p>
               <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
                 <span className="text-[var(--text-muted)]">Your UID:</span>
@@ -187,7 +195,7 @@ export function DashboardPage() {
 
       {/* Subtle Demo Mode Notice (Offline / unconfigured only) */}
       {syncStatus === 'demo' && state.isDemoMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-[#d97706]/30 bg-[var(--status-warning-bg)] px-4 py-2.5 text-[12.5px] text-[var(--status-warning-text)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#d97706]/30 bg-[var(--status-warning-bg)] px-4 py-2.5 text-[12.5px] text-[var(--status-warning-text)]">
           <p className="flex items-center gap-2 font-medium">
             <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
@@ -204,126 +212,290 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Header + Quick Actions */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-[13px] text-[var(--text-muted)]">
-            Studio overview for <span className="font-medium text-[var(--text-secondary)]">{formatMonthLabel(monthKey)}</span>
-          </p>
-        </div>
+      {/* Studio Greeting Banner + Attention Chips + Quick Actions */}
+      <section aria-label="Studio greeting and quick actions" className="card-warm p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2.5 min-w-0">
+            <div className="space-y-0.5">
+              <h2 className="font-display text-[22px] sm:text-[24px] font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
+                {timeGreeting}, {adminName}
+              </h2>
+              <p className="text-[13px] font-medium text-[var(--text-muted)]">
+                {formatMonthLabel(monthKey)} · Overview
+              </p>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setAddClientOpen(true)}>
-            <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add Client
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setAddVideoOpen(true)}>
-            <VideoIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            Add Video
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setCreateInvoiceOpen(true)}>
-            <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Create Invoice
-          </Button>
-          <Button variant="primary" size="sm" onClick={() => openPaymentFor(undefined)}>
-            <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-            Record Payment
-          </Button>
+            {/* Compact Clickable Attention Chips */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => navigate('/videos?status=awaiting_approval')}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium transition-all duration-150 hover:-translate-y-[1px] ${
+                  metrics.videosAwaitingApproval > 0
+                    ? 'border-[#d97706]/35 bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor:
+                      metrics.videosAwaitingApproval > 0 ? 'var(--status-warning-dot)' : 'var(--status-neutral-dot)',
+                  }}
+                  aria-hidden="true"
+                />
+                <span className="tabular-nums font-semibold">{metrics.videosAwaitingApproval}</span>
+                <span>awaiting approval</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/invoices')}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium transition-all duration-150 hover:-translate-y-[1px] ${
+                  metrics.overdueInvoicesCount > 0
+                    ? 'border-[#dc2626]/35 bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor:
+                      metrics.overdueInvoicesCount > 0 ? 'var(--status-danger-dot)' : 'var(--status-success-dot)',
+                  }}
+                  aria-hidden="true"
+                />
+                <span className="tabular-nums font-semibold">{metrics.overdueInvoicesCount}</span>
+                <span>overdue</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/videos?status=editing')}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium transition-all duration-150 hover:-translate-y-[1px] ${
+                  metrics.videosEditing > 0
+                    ? 'border-[#0d9488]/30 bg-[var(--status-info-bg)] text-[var(--status-info-text)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor:
+                      metrics.videosEditing > 0 ? 'var(--status-info-dot)' : 'var(--status-neutral-dot)',
+                  }}
+                  aria-hidden="true"
+                />
+                <span className="tabular-nums font-semibold">{metrics.videosEditing}</span>
+                <span>editing</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Actions Toolbar */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button variant="secondary" size="sm" onClick={() => setAddClientOpen(true)}>
+              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              Add Client
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setAddVideoOpen(true)}>
+              <VideoIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              Add Video
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setCreateInvoiceOpen(true)}>
+              <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Create Invoice
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => openPaymentFor(undefined)}>
+              <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+              Record Payment
+            </Button>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Primary KPI Grid (4 Financial & Client metrics) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard
-          label="Total Monthly Revenue"
-          value={formatINR(metrics.monthlyCollectedPaise, { compact: true })}
-          subtext={`${formatINR(metrics.monthlyBilledPaise, { compact: true })} billed (excl. drafts)`}
-          icon={IndianRupee}
-          tone="success"
-          onClick={() => navigate('/payments')}
-        />
-        <KpiCard
-          label="Pending Payments"
-          value={formatINR(metrics.pendingPaymentsPaise, { compact: true })}
-          subtext={`${metrics.draftInvoicesCount} draft invoice${metrics.draftInvoicesCount === 1 ? '' : 's'} awaiting review`}
-          icon={Clock}
-          tone={metrics.pendingPaymentsPaise > 0 ? 'warning' : 'default'}
-          onClick={() => navigate('/invoices')}
-        />
-        <KpiCard
-          label="Overdue Invoices"
-          value={String(metrics.overdueInvoicesCount)}
-          subtext={
-            metrics.overdueInvoicesCount > 0
-              ? `${formatINR(metrics.overdueAmountPaise, { compact: true })} past due date`
-              : 'No overdue invoices'
-          }
-          icon={AlertCircle}
-          tone={metrics.overdueInvoicesCount > 0 ? 'danger' : 'default'}
-          onClick={() => navigate('/invoices')}
-        />
-        <KpiCard
-          label="Active Clients"
-          value={String(metrics.activeClients)}
-          subtext={`${state.clients.length} total accounts configured`}
-          icon={Users}
-          onClick={() => navigate('/clients')}
-        />
-      </div>
+      <section aria-labelledby="kpi-section-heading" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3
+            id="kpi-section-heading"
+            className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]"
+          >
+            Financial &amp; Client Pulse
+          </h3>
+          <span className="text-[12px] text-[var(--text-muted)]">
+            {formatMonthLabel(monthKey)}
+          </span>
+        </div>
 
-      {/* Compact Production Strip (5 Video Pipeline metrics) */}
-      <div className="card-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-default)]">
-        {[
-          { label: 'Received This Month', value: metrics.videosReceivedThisMonth, icon: Film, to: '/videos?status=received' },
-          { label: 'Currently Editing', value: metrics.videosEditing, icon: Clapperboard, to: '/videos?status=editing' },
-          { label: 'Awaiting Approval', value: metrics.videosAwaitingApproval, icon: CheckSquare, to: '/videos?status=awaiting_approval' },
-          { label: 'Scheduled Upcoming', value: metrics.upcomingScheduled, icon: CalendarClock, to: '/calendar' },
-          { label: 'Published', value: metrics.videosPublished, icon: CheckCircle2, to: '/videos?status=published' },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => navigate(item.to)}
-              className="flex items-center justify-between gap-2 px-4 py-3.5 text-left hover:bg-[var(--bg-hover)] transition-colors first:rounded-t-[10px] sm:first:rounded-l-[10px] sm:first:rounded-tr-none last:rounded-b-[10px] lg:last:rounded-r-[10px] lg:last:rounded-bl-none"
-            >
-              <div className="min-w-0">
-                <p className="text-[11.5px] font-medium text-[var(--text-muted)] truncate">{item.label}</p>
-                <p className="mt-0.5 text-[20px] font-semibold text-[var(--text-primary)] tabular-nums leading-tight">
-                  {item.value}
-                </p>
-              </div>
-              <Icon className="h-4.5 w-4.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-            </button>
-          );
-        })}
-      </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <KpiCard
+            label="Total Monthly Revenue"
+            value={formatINR(metrics.monthlyCollectedPaise, { compact: true })}
+            subtext={`${formatINR(metrics.monthlyBilledPaise, { compact: true })} billed (excl. drafts)`}
+            icon={VectorInvoiceRupee as unknown as LucideIcon}
+            tone="success"
+            onClick={() => navigate('/payments')}
+          />
+          <KpiCard
+            label="Pending Payments"
+            value={formatINR(metrics.pendingPaymentsPaise, { compact: true })}
+            subtext={`${metrics.draftInvoicesCount} draft invoice${metrics.draftInvoicesCount === 1 ? '' : 's'} awaiting review`}
+            icon={Clock}
+            tone={metrics.pendingPaymentsPaise > 0 ? 'warning' : 'default'}
+            onClick={() => navigate('/invoices')}
+          />
+          <KpiCard
+            label="Overdue Invoices"
+            value={String(metrics.overdueInvoicesCount)}
+            subtext={
+              metrics.overdueInvoicesCount > 0
+                ? `${formatINR(metrics.overdueAmountPaise, { compact: true })} past due date`
+                : 'No overdue invoices'
+            }
+            icon={AlertCircle}
+            tone={metrics.overdueInvoicesCount > 0 ? 'danger' : 'default'}
+            onClick={() => navigate('/invoices')}
+          />
+          <KpiCard
+            label="Active Clients"
+            value={String(metrics.activeClients)}
+            subtext={`${state.clients.length} total accounts configured`}
+            icon={VectorClientsGroup as unknown as LucideIcon}
+            onClick={() => navigate('/clients')}
+          />
+        </div>
+      </section>
+
+      {/* Production Pipeline Bento Strip (5 Video Pipeline metrics) */}
+      <section aria-labelledby="pipeline-section-heading" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3
+            id="pipeline-section-heading"
+            className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]"
+          >
+            Production Pipeline
+          </h3>
+          <button
+            type="button"
+            onClick={() => navigate('/videos')}
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] transition-colors"
+          >
+            Open Board
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="card-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-default)] overflow-hidden">
+          {[
+            {
+              label: 'Received This Month',
+              value: metrics.videosReceivedThisMonth,
+              icon: VectorFilmCut,
+              to: '/videos?status=received',
+              dotColor: 'var(--status-neutral-dot)',
+            },
+            {
+              label: 'Currently Editing',
+              value: metrics.videosEditing,
+              icon: Clapperboard,
+              to: '/videos?status=editing',
+              dotColor: 'var(--status-info-dot)',
+            },
+            {
+              label: 'Awaiting Approval',
+              value: metrics.videosAwaitingApproval,
+              icon: CheckSquare,
+              to: '/videos?status=awaiting_approval',
+              dotColor: 'var(--status-warning-dot)',
+            },
+            {
+              label: 'Scheduled Upcoming',
+              value: metrics.upcomingScheduled,
+              icon: VectorScheduleCal,
+              to: '/calendar',
+              dotColor: 'var(--accent-primary)',
+            },
+            {
+              label: 'Published',
+              value: metrics.videosPublished,
+              icon: CheckCircle2,
+              to: '/videos?status=published',
+              dotColor: 'var(--status-success-dot)',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => navigate(item.to)}
+                className="flex items-center justify-between gap-2.5 px-4 py-3.5 text-left hover:bg-[var(--bg-warm-tint)]/75 active:bg-[var(--bg-subtle)]/70 transition-all duration-150 group"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: item.dotColor }}
+                      aria-hidden="true"
+                    />
+                    <p className="text-[11.5px] font-medium text-[var(--text-muted)] truncate group-hover:text-[var(--text-secondary)] transition-colors">
+                      {item.label}
+                    </p>
+                  </div>
+                  <p className="mt-1 text-[21px] font-semibold text-[var(--text-primary)] tabular-nums leading-tight">
+                    {item.value}
+                  </p>
+                </div>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/70 text-[var(--text-muted)] group-hover:border-[var(--accent-primary)]/25 group-hover:bg-[var(--accent-soft)] group-hover:text-[var(--accent-primary)] transition-colors">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Charts Row */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-7">
-          <RevenueChart data={revenueSeries} />
+      <section aria-labelledby="trends-section-heading" className="space-y-3">
+        <h3
+          id="trends-section-heading"
+          className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]"
+        >
+          Revenue &amp; Output Trends
+        </h3>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div className="xl:col-span-7">
+            <RevenueChart data={revenueSeries} />
+          </div>
+          <div className="xl:col-span-5">
+            <ProductionChart data={productionSeries} />
+          </div>
         </div>
-        <div className="xl:col-span-5">
-          <ProductionChart data={productionSeries} />
-        </div>
-      </div>
+      </section>
 
       {/* Operational Lists */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-7 space-y-5">
-          <RecentInvoices
-            invoices={recentInvoices}
-            clientMap={clientMap}
-            onPayInvoice={(id) => openPaymentFor(id)}
-          />
-          <UpcomingDeadlines videos={upcomingDeadlines} clientMap={clientMap} />
+      <section aria-labelledby="operations-section-heading" className="space-y-3">
+        <h3
+          id="operations-section-heading"
+          className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]"
+        >
+          Operational Queues
+        </h3>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div className="xl:col-span-7 space-y-5">
+            <RecentInvoices
+              invoices={recentInvoices}
+              clientMap={clientMap}
+              onPayInvoice={(id) => openPaymentFor(id)}
+            />
+            <UpcomingDeadlines videos={upcomingDeadlines} clientMap={clientMap} />
+          </div>
+          <div className="xl:col-span-5">
+            <ActivityFeed logs={state.activityLogs} />
+          </div>
         </div>
-        <div className="xl:col-span-5">
-          <ActivityFeed logs={state.activityLogs} />
-        </div>
-      </div>
+      </section>
 
       {/* Quick Action Modals */}
       <AddClientModal open={addClientOpen} onClose={() => setAddClientOpen(false)} />

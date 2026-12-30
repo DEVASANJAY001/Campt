@@ -119,13 +119,13 @@ export interface ProductionStagePoint {
 }
 
 const STAGE_COLORS: Record<VideoStatus, string> = {
-  received: '#64748b',
-  editing: '#2563eb',
-  editing_completed: '#3b82f6',
+  received: '#78716c',
+  editing: '#c2410c',
+  editing_completed: '#0d9488',
   awaiting_approval: '#d97706',
   revision_requested: '#dc2626',
   approved: '#16a34a',
-  scheduled: '#0284c7',
+  scheduled: '#0f766e',
   published: '#15803d',
 };
 

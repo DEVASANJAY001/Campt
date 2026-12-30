@@ -8,6 +8,7 @@ import { selectDashboardMetrics } from '../../store/selectors';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'Dashboard',
+  '/admin/dashboard': 'Dashboard',
   '/clients': 'Clients',
   '/videos': 'Video Management',
   '/calendar': 'Content Calendar',
@@ -69,7 +70,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           onOpenSearch={() => setSearchOpen(true)}
         />
         <main id="main-content" className="flex-1 px-4 py-5 sm:px-6 sm:py-6 max-w-[1440px] w-full mx-auto">
-          {children}
+          <div key={location.pathname} className="page-enter">
+            {children}
+          </div>
         </main>
       </div>
 

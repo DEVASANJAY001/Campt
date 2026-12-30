@@ -5,7 +5,6 @@ import {
   ExternalLink,
   Mail,
   Phone,
-  Calendar,
   Pencil,
   Video as VideoIcon,
   FilePlus2,
@@ -19,7 +18,13 @@ import {
   Send,
   CheckCircle2,
   Download,
+  type LucideIcon,
 } from 'lucide-react';
+import {
+  VectorFilmCut,
+  VectorInvoiceRupee,
+  VectorScheduleCal,
+} from '../components/brand/StudioIcons';
 import { downloadPaymentReceiptPdf } from '../lib/receiptPdf';
 import { useDataStore } from '../store/dataStore';
 import { getEffectiveInvoiceStatus } from '../store/selectors';
@@ -231,9 +236,9 @@ export function ClientDetailPage() {
       </nav>
 
       {/* Header Card */}
-      <div className="card-surface p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="card-warm p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 min-w-0">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[15px] font-semibold text-[var(--accent-soft-text)]">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] border border-[var(--accent-primary)]/15 text-[15px] font-semibold text-[var(--accent-soft-text)]">
             {client.channelName.slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0">
@@ -327,7 +332,10 @@ export function ClientDetailPage() {
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="card-surface p-4">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">Monthly Package</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Monthly Package</p>
+            <VectorInvoiceRupee className="h-4 w-4 text-[var(--accent-primary)]" />
+          </div>
           <p className="mt-1 text-[22px] font-semibold tabular-nums text-[var(--text-primary)]">
             {formatINR(monthlyPackagePaise, { compact: true })}
           </p>
@@ -364,7 +372,10 @@ export function ClientDetailPage() {
         </div>
 
         <div className="card-surface p-4">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">Total Collected</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Total Collected</p>
+            <VectorInvoiceRupee className="h-4 w-4 text-[var(--status-success-text)]" />
+          </div>
           <p className="mt-1 text-[22px] font-semibold tabular-nums text-[var(--status-success-text)]">
             {formatINR(totalCollectedPaise, { compact: true })}
           </p>
@@ -385,8 +396,12 @@ export function ClientDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-[var(--border-default)] overflow-x-auto">
-        <div role="tablist" aria-label="Client workspace sections" className="flex items-center gap-1 min-w-max">
+      <div className="overflow-x-auto no-scrollbar">
+        <div
+          role="tablist"
+          aria-label="Client workspace sections"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-1 min-w-max"
+        >
           {TABS.map((t) => {
             const active = tab === t.id;
             const count =
@@ -406,15 +421,21 @@ export function ClientDetailPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-all duration-150 ${
                   active
-                    ? 'border-[var(--accent-primary)] text-[var(--accent-primary)]'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {t.label}
                 {typeof count === 'number' && (
-                  <span className="rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] tabular-nums text-[var(--text-muted)]">
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
+                      active
+                        ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                        : 'bg-[var(--bg-surface)]/70 text-[var(--text-muted)]'
+                    }`}
+                  >
                     {count}
                   </span>
                 )}
@@ -476,7 +497,7 @@ export function ClientDetailPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                  <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                     <th className="px-5 py-2.5">Effective</th>
                     <th className="px-3 py-2.5 text-right">Target</th>
                     <th className="px-3 py-2.5 text-right">Edit Rate</th>
@@ -518,7 +539,7 @@ export function ClientDetailPage() {
       {tab === 'videos' && (
         clientVideos.length === 0 ? (
           <EmptyState
-            icon={VideoIcon}
+            icon={VectorFilmCut as unknown as LucideIcon}
             title="No videos logged for this client"
             description="Add raw footage to start tracking editing progress and deadlines."
             actionLabel="Add Video"
@@ -528,7 +549,7 @@ export function ClientDetailPage() {
           <div className="card-surface overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                   <th className="px-5 py-3">Video</th>
                   <th className="px-3 py-3 hidden sm:table-cell">Editor</th>
                   <th className="px-3 py-3 hidden sm:table-cell">Deadline</th>
@@ -539,7 +560,7 @@ export function ClientDetailPage() {
               </thead>
               <tbody className="divide-y divide-[var(--border-default)] text-[13px]">
                 {clientVideos.map((v) => (
-                  <tr key={v.id}>
+                  <tr key={v.id} className="hover:bg-[var(--bg-hover)] transition-colors">
                     <td className="px-5 py-3">
                       <Link
                         to={`/videos/${v.id}`}
@@ -588,14 +609,14 @@ export function ClientDetailPage() {
       {tab === 'calendar' && (
         scheduledVideos.length === 0 ? (
           <EmptyState
-            icon={Calendar}
+            icon={VectorScheduleCal as unknown as LucideIcon}
             title="No scheduled uploads"
             description="Assign a target publish date on any video to view it on this client's content calendar."
           />
         ) : (
           <div className="card-surface divide-y divide-[var(--border-default)]">
             {scheduledVideos.map((v) => (
-              <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+              <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-[var(--bg-hover)] transition-colors">
                 <div>
                   <p className="font-medium text-[13.5px] text-[var(--text-primary)]">{v.title}</p>
                   <p className="text-[12px] text-[var(--text-muted)]">Editor: {v.assignedEditor} · Deadline {formatShortDateIN(v.deadline)}</p>
@@ -625,7 +646,7 @@ export function ClientDetailPage() {
           <div className="card-surface overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                   <th className="px-5 py-3">Invoice #</th>
                   <th className="px-3 py-3 hidden sm:table-cell">Period</th>
                   <th className="px-3 py-3 hidden md:table-cell">Due</th>
@@ -640,7 +661,7 @@ export function ClientDetailPage() {
                   const eff = getEffectiveInvoiceStatus(inv);
                   const meta = INVOICE_STATUS_META[eff];
                   return (
-                    <tr key={inv.id}>
+                    <tr key={inv.id} className="hover:bg-[var(--bg-hover)] transition-colors">
                       <td className="px-5 py-3 font-medium tabular-nums text-[var(--text-primary)]">
                         <Link to={`/invoices/${inv.id}`} className="hover:text-[var(--accent-primary)] hover:underline">
                           {inv.invoiceNumber}
@@ -692,7 +713,7 @@ export function ClientDetailPage() {
           <div className="card-surface overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                   <th className="px-5 py-3">Date</th>
                   <th className="px-3 py-3">Invoice</th>
                   <th className="px-3 py-3 hidden md:table-cell">Method</th>
@@ -704,7 +725,7 @@ export function ClientDetailPage() {
               </thead>
               <tbody className="divide-y divide-[var(--border-default)] text-[13px]">
                 {clientPayments.map((p) => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className="hover:bg-[var(--bg-hover)] transition-colors">
                     <td className="px-5 py-3 tabular-nums text-[var(--text-muted)]">{formatDateIN(p.paymentDate)}</td>
                     <td className="px-3 py-3 tabular-nums font-medium text-[var(--text-primary)]">{invMap.get(p.invoiceId)?.invoiceNumber ?? '—'}</td>
                     <td className="px-3 py-3 text-[var(--text-secondary)] hidden md:table-cell">

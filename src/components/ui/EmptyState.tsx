@@ -15,12 +15,12 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/40 px-6 py-10 text-center">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-muted)]">
-        <Icon className="h-5 w-5" aria-hidden="true" />
+    <div className="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-warm-tint)]/65 px-6 py-11 text-center">
+      <div className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--accent-primary)] shadow-xs">
+        <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
       </div>
-      <p className="mt-3 text-[14px] font-semibold text-[var(--text-primary)]">{title}</p>
-      <p className="mt-1 max-w-sm text-[13px] text-[var(--text-muted)]">{description}</p>
+      <p className="mt-3.5 text-[15px] font-semibold text-[var(--text-primary)]">{title}</p>
+      <p className="mt-1 max-w-sm text-[13px] text-[var(--text-secondary)] leading-relaxed">{description}</p>
       {actionLabel && onAction && (
         <Button variant="primary" size="sm" className="mt-4" onClick={onAction}>
           {actionLabel}

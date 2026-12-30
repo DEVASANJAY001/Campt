@@ -8,6 +8,7 @@ interface ToastItem {
   id: number;
   kind: ToastKind;
   message: string;
+  leaving?: boolean;
 }
 
 interface ToastContextValue {
@@ -20,7 +21,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 150);
   }, []);
 
   const pushToast = useCallback(
@@ -38,7 +42,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
+        style={{ bottom: 'var(--toast-bottom-offset, 1rem)' }}
+        className="fixed right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none transition-[bottom] duration-200"
       >
         {toasts.map((t) => {
           const Icon = t.kind === 'error' ? AlertCircle : t.kind === 'info' ? Info : CheckCircle2;
@@ -46,7 +51,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={t.id}
               className={cn(
-                'pointer-events-auto flex items-start gap-2.5 rounded-[9px] border px-3.5 py-2.5 text-[13px] shadow-lg bg-[var(--bg-surface)] text-[var(--text-primary)]',
+                'pointer-events-auto flex items-start gap-2.5 rounded-[11px] border px-3.5 py-2.5 text-[13px] shadow-xl bg-[var(--bg-surface)]/95 backdrop-blur-md text-[var(--text-primary)]',
+                t.leaving ? 'toast-out' : 'toast-in',
                 t.kind === 'success' && 'border-[#16a34a]/40',
                 t.kind === 'error' && 'border-[#dc2626]/40',
                 t.kind === 'info' && 'border-[var(--accent-primary)]/40',
@@ -66,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label="Dismiss notification"
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

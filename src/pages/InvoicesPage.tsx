@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FilePlus2,
   FileText,
@@ -34,6 +34,7 @@ export function InvoicesPage() {
   const { state, updateInvoiceStatus } = useDataStore();
   const { pushToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [clientFilter, setClientFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | InvoiceStatus>('all');
@@ -41,6 +42,15 @@ export function InvoicesPage() {
   const [dateFrom, setDateFrom] = useState('');
 
   const [createOpen, setCreateOpen] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      setCreateOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('create');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [autoOpen, setAutoOpen] = useState(false);
   const [payInvoiceId, setPayInvoiceId] = useState<string | undefined>(undefined);
   const [payOpen, setPayOpen] = useState(false);
@@ -69,10 +79,15 @@ export function InvoicesPage() {
     <div className="space-y-5">
       {/* Header + Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-[13px] text-[var(--text-muted)]">
-          Draft → Approved → Sent billing workflow with frozen snapshots, credit notes, and PDF export.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div>
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
+            Billing Ledger
+          </p>
+          <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+            Draft, sent &amp; paid INR invoices.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button variant="secondary" size="sm" onClick={() => setAutoOpen(true)}>
             <Calculator className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             Generate Monthly Draft
@@ -121,7 +136,7 @@ export function InvoicesPage() {
           aria-label="Filter by client"
           value={clientFilter}
           onChange={(e) => setClientFilter(e.target.value)}
-          className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+          className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
         >
           <option value="all">All Clients</option>
           {state.clients.map((c) => (
@@ -135,7 +150,7 @@ export function InvoicesPage() {
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'all' | InvoiceStatus)}
-          className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+          className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
         >
           <option value="all">All Statuses</option>
           {(Object.keys(INVOICE_STATUS_META) as InvoiceStatus[]).map((st) => (
@@ -170,7 +185,7 @@ export function InvoicesPage() {
               setPeriodFilter('');
               setDateFrom('');
             }}
-            className="text-[12px] font-medium text-[var(--accent-primary)] hover:underline px-1"
+            className="text-[12px] font-medium text-[var(--accent-primary)] hover:underline px-1.5"
           >
             Clear filters
           </button>
@@ -186,119 +201,121 @@ export function InvoicesPage() {
           onAction={() => setAutoOpen(true)}
         />
       ) : (
-        <div className="card-surface overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                <th className="px-5 py-3">Invoice #</th>
-                <th className="px-3 py-3">Client</th>
-                <th className="px-3 py-3 hidden lg:table-cell">Period</th>
-                <th className="px-3 py-3 hidden md:table-cell">Due Date</th>
-                <th className="px-3 py-3 text-right">Total</th>
-                <th className="px-3 py-3 text-right hidden sm:table-cell">Balance</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-default)] text-[13px]">
-              {filtered.map((inv) => {
-                const eff = getEffectiveInvoiceStatus(inv);
-                const meta = INVOICE_STATUS_META[eff];
-                const client = clientMap.get(inv.clientId);
-                return (
-                  <tr
-                    key={inv.id}
-                    onClick={() => navigate(`/invoices/${inv.id}`)}
-                    className="hover:bg-[var(--bg-hover)] cursor-pointer"
-                  >
-                    <td className="px-5 py-3 font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-                      {inv.invoiceNumber}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--text-secondary)]">
-                      {client?.channelName ?? 'Unknown'}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--text-muted)] tabular-nums hidden lg:table-cell whitespace-nowrap">
-                      {formatShortDateIN(inv.billingPeriodStart)} – {formatShortDateIN(inv.billingPeriodEnd)}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--text-muted)] tabular-nums hidden md:table-cell whitespace-nowrap">
-                      {formatDateIN(inv.dueDate)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-                      {formatINR(inv.grandTotalPaise)}
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-[var(--text-secondary)] hidden sm:table-cell whitespace-nowrap">
-                      {formatINR(inv.balancePaise)}
-                    </td>
-                    <td className="px-3 py-3">
-                      <Badge tone={meta.tone}>{meta.label}</Badge>
-                    </td>
-                    <td
-                      className="px-5 py-3 text-right whitespace-nowrap"
-                      onClick={(e) => e.stopPropagation()}
+        <div className="card-surface overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-warm-tint)]/65 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <th className="px-5 py-3">Invoice #</th>
+                  <th className="px-3 py-3">Client</th>
+                  <th className="px-3 py-3 hidden lg:table-cell">Period</th>
+                  <th className="px-3 py-3 hidden md:table-cell">Due Date</th>
+                  <th className="px-3 py-3 text-right">Total</th>
+                  <th className="px-3 py-3 text-right hidden sm:table-cell">Balance</th>
+                  <th className="px-3 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-default)] text-[13px]">
+                {filtered.map((inv) => {
+                  const eff = getEffectiveInvoiceStatus(inv);
+                  const meta = INVOICE_STATUS_META[eff];
+                  const client = clientMap.get(inv.clientId);
+                  return (
+                    <tr
+                      key={inv.id}
+                      onClick={() => navigate(`/invoices/${inv.id}`)}
+                      className="hover:bg-[var(--bg-warm-tint)]/45 cursor-pointer transition-colors"
                     >
-                      <div className="inline-flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Download ${inv.invoiceNumber} PDF`}
-                          title="Download PDF"
-                          onClick={() => {
-                            downloadInvoicePdf({
-                              invoice: inv,
-                              items: state.invoiceItems.filter((it) => it.invoiceId === inv.id),
-                              client,
-                              settings: state.settings,
-                              payments: state.payments,
-                              adjustments: (state.invoiceAdjustments ?? []).filter((a) => a.invoiceId === inv.id),
-                            });
-                            pushToast(`Downloaded ${inv.invoiceNumber}.pdf`);
-                          }}
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Button>
-                        {inv.status === 'draft' && (
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                        {inv.invoiceNumber}
+                      </td>
+                      <td className="px-3 py-3 text-[var(--text-secondary)]">
+                        {client?.channelName ?? 'Unknown'}
+                      </td>
+                      <td className="px-3 py-3 text-[var(--text-muted)] tabular-nums hidden lg:table-cell whitespace-nowrap">
+                        {formatShortDateIN(inv.billingPeriodStart)} – {formatShortDateIN(inv.billingPeriodEnd)}
+                      </td>
+                      <td className="px-3 py-3 text-[var(--text-muted)] tabular-nums hidden md:table-cell whitespace-nowrap">
+                        {formatDateIN(inv.dueDate)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                        {formatINR(inv.grandTotalPaise)}
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums text-[var(--text-secondary)] hidden sm:table-cell whitespace-nowrap">
+                        {formatINR(inv.balancePaise)}
+                      </td>
+                      <td className="px-3 py-3">
+                        <Badge tone={meta.tone}>{meta.label}</Badge>
+                      </td>
+                      <td
+                        className="px-5 py-3 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1">
                           <Button
-                            variant="secondary"
-                            size="sm"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Download ${inv.invoiceNumber} PDF`}
+                            title="Download PDF"
                             onClick={() => {
-                              updateInvoiceStatus(inv.id, 'approved');
-                              pushToast(`${inv.invoiceNumber} approved & snapshot frozen.`);
+                              downloadInvoicePdf({
+                                invoice: inv,
+                                items: state.invoiceItems.filter((it) => it.invoiceId === inv.id),
+                                client,
+                                settings: state.settings,
+                                payments: state.payments,
+                                adjustments: (state.invoiceAdjustments ?? []).filter((a) => a.invoiceId === inv.id),
+                              });
+                              pushToast(`Downloaded ${inv.invoiceNumber}.pdf`);
                             }}
                           >
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" /> Approve
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           </Button>
-                        )}
-                        {inv.status === 'approved' && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              updateInvoiceStatus(inv.id, 'sent');
-                              pushToast(`${inv.invoiceNumber} marked as Sent.`);
-                            }}
-                          >
-                            <Send className="h-3.5 w-3.5" aria-hidden="true" /> Send
-                          </Button>
-                        )}
-                        {eff !== 'paid' && eff !== 'cancelled' && eff !== 'draft' && inv.balancePaise > 0 && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              setPayInvoiceId(inv.id);
-                              setPayOpen(true);
-                            }}
-                          >
-                            <CreditCard className="h-3.5 w-3.5" aria-hidden="true" /> Pay
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                          {inv.status === 'draft' && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                updateInvoiceStatus(inv.id, 'approved');
+                                pushToast(`${inv.invoiceNumber} approved & snapshot frozen.`);
+                              }}
+                            >
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" /> Approve
+                            </Button>
+                          )}
+                          {inv.status === 'approved' && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                updateInvoiceStatus(inv.id, 'sent');
+                                pushToast(`${inv.invoiceNumber} marked as Sent.`);
+                              }}
+                            >
+                              <Send className="h-3.5 w-3.5" aria-hidden="true" /> Send
+                            </Button>
+                          )}
+                          {eff !== 'paid' && eff !== 'cancelled' && eff !== 'draft' && inv.balancePaise > 0 && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                setPayInvoiceId(inv.id);
+                                setPayOpen(true);
+                              }}
+                            >
+                              <CreditCard className="h-3.5 w-3.5" aria-hidden="true" /> Pay
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

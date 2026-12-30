@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ExternalLink,
   Pencil,
-  ShieldCheck,
   AlertTriangle,
   Archive,
   RotateCcw,
@@ -12,9 +11,15 @@ import {
   CheckCircle2,
   History,
   Link2,
-  Film,
   Lock,
+  type LucideIcon,
 } from 'lucide-react';
+import {
+  VectorFilmCut,
+  VectorInvoiceRupee,
+  VectorScheduleCal,
+} from '../components/brand/StudioIcons';
+import { ProductionProgressStepper } from '../components/videos/ProductionProgressStepper';
 import { useDataStore } from '../store/dataStore';
 import { formatINR, rupeesToPaise } from '../lib/money';
 import { formatDateIN, formatRelativeTime } from '../lib/dates';
@@ -94,7 +99,7 @@ export function VideoDetailPage() {
           Back to Video Management
         </Link>
         <EmptyState
-          icon={Film}
+          icon={VectorFilmCut as unknown as LucideIcon}
           title="Video not found"
           description="This video record does not exist or may have been cleared."
         />
@@ -199,8 +204,12 @@ export function VideoDetailPage() {
       </nav>
 
       {/* A. Header & Overview */}
-      <section className="card-surface p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="space-y-2 min-w-0">
+      <section className="card-warm p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <div className="flex items-start gap-3.5 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--accent-primary)]/20 bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+            <VectorFilmCut className="h-5 w-5" />
+          </div>
+          <div className="space-y-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[19px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               {video.title}
@@ -229,6 +238,7 @@ export function VideoDetailPage() {
               {video.description}
             </p>
           )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -236,7 +246,7 @@ export function VideoDetailPage() {
             aria-label="Update production status"
             value={video.status}
             onChange={(e) => void handleStatusChange(e.target.value as VideoStatus)}
-            className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] font-medium text-[var(--text-primary)]"
+            className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
           >
             {ORDERED_STATUSES.map((st) => (
               <option key={st} value={st}>
@@ -261,6 +271,14 @@ export function VideoDetailPage() {
           </Button>
         </div>
       </section>
+
+      {/* Interactive 7-Step Production Progress */}
+      <ProductionProgressStepper
+        status={video.status}
+        scheduledPublishDate={video.scheduledPublishDate}
+        publishedDate={video.publishedDate}
+        onSelectStep={(next) => void handleStatusChange(next)}
+      />
 
       {/* Main 2-column Workspace */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
@@ -304,7 +322,7 @@ export function VideoDetailPage() {
                   Revision History ({video.revisionCount} / {video.maxRevisions} included)
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)]">
-                  Additional revisions beyond 2 require explicit admin approval — never auto-charged.
+                  Revisions beyond 2 require explicit admin approval.
                 </p>
               </div>
               <Button variant="primary" size="sm" onClick={() => setNewRevOpen(true)}>
@@ -439,7 +457,7 @@ export function VideoDetailPage() {
           <section className="card-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                <VectorInvoiceRupee className="h-4 w-4 text-[var(--accent-primary)]" />
                 <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">Billing Information</h3>
               </div>
               <Button variant="secondary" size="sm" onClick={() => setEligOpen(true)}>
@@ -477,7 +495,8 @@ export function VideoDetailPage() {
           {/* Publishing Schedule History */}
           {video.scheduleHistory && video.scheduleHistory.length > 0 && (
             <section className="card-surface overflow-hidden">
-              <div className="border-b border-[var(--border-default)] px-5 py-3.5">
+              <div className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60 px-5 py-3.5 flex items-center gap-2">
+                <VectorScheduleCal className="h-4 w-4 text-[var(--accent-primary)]" />
                 <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
                   Publishing Schedule History
                 </h3>
@@ -506,12 +525,12 @@ export function VideoDetailPage() {
 
           {/* F. Immutable Audit History */}
           <section className="card-surface overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-default)] px-5 py-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60 px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <History className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                 <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">Activity History</h3>
               </div>
-              <span className="text-[11px] font-medium text-[var(--text-muted)]">Read-only</span>
+              <Badge tone="neutral" dot={false}>Read-only</Badge>
             </div>
             {auditLogs.length === 0 ? (
               <p className="px-5 py-6 text-center text-[13px] text-[var(--text-muted)]">

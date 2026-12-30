@@ -55,15 +55,16 @@ export function ProductionChart({ data }: { data: ProductionStagePoint[] }) {
                 contentStyle={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-default)',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   fontSize: '12.5px',
                   color: 'var(--text-primary)',
+                  boxShadow: 'var(--shadow-popover)',
                 }}
                 formatter={(val: number) => [`${val} videos`, 'Count']}
               />
               <Bar
                 dataKey="count"
-                radius={[0, 4, 4, 0]}
+                radius={[0, 5, 5, 0]}
                 barSize={16}
                 onClick={(entry) => {
                   if (entry?.status) navigate(`/videos?status=${entry.status}`);

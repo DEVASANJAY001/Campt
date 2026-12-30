@@ -1,6 +1,13 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
+const TONE_ICON_STYLES: Record<'default' | 'success' | 'warning' | 'danger', string> = {
+  default: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-default)]',
+  success: 'bg-[var(--status-success-bg)]/60 text-[var(--status-success-text)] border-[#16a34a]/20',
+  warning: 'bg-[var(--status-warning-bg)]/65 text-[var(--status-warning-text)] border-[#d97706]/20',
+  danger: 'bg-[var(--status-danger-bg)]/65 text-[var(--status-danger-text)] border-[#dc2626]/20',
+};
+
 export function KpiCard({
   label,
   value,
@@ -16,11 +23,7 @@ export function KpiCard({
   tone?: 'default' | 'success' | 'warning' | 'danger';
   onClick?: () => void;
 }) {
-  // Keep KPI icon tiles crisp and theme-consistent; reserve color for semantic badges & text.
-  const iconStyle =
-    tone === 'default'
-      ? 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-default)]'
-      : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] border-[var(--border-default)]';
+  const iconStyle = TONE_ICON_STYLES[tone];
 
   const Comp = onClick ? 'button' : 'div';
   return (
@@ -28,14 +31,14 @@ export function KpiCard({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={cn(
-        'card-surface p-4 text-left flex flex-col justify-between gap-3 w-full transition-colors duration-150',
-        onClick && 'hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]',
+        'card-surface p-4 text-left flex flex-col justify-between gap-3 w-full',
+        onClick && 'card-interactive hover:bg-[var(--bg-hover)]',
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12.5px] font-medium text-[var(--text-secondary)] leading-snug">{label}</p>
-        <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border', iconStyle)}>
-          <Icon className="h-4 w-4" strokeWidth={1.65} aria-hidden="true" />
+        <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border transition-colors', iconStyle)}>
+          <Icon className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
         </div>
       </div>
       <div>

@@ -8,8 +8,8 @@ import {
   Database,
   Check,
   History,
-  Tags,
 } from 'lucide-react';
+import { VectorInvoiceRupee } from '../components/brand/StudioIcons';
 import { useDataStore } from '../store/dataStore';
 import { useTheme } from '../store/themeStore';
 import { useToast } from '../components/ui/Toast';
@@ -111,16 +111,25 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      <div>
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
+          Studio Configuration
+        </p>
+        <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+          Workspace appearance, billing defaults, pricing &amp; access control.
+        </p>
+      </div>
+
       {/* Account & Firebase */}
       <section className="card-surface p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-2">
-              <Database className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+              <Database className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
               Account &amp; Database Connection
             </h2>
             <p className="mt-1 text-[12.5px] text-[var(--text-muted)]">
-              Admin-only access protected by Firebase Authentication &amp; Cloud Firestore security rules.
+              Firebase Authentication &amp; Cloud Firestore admin access.
             </p>
           </div>
           <Badge tone={firebaseConfigured ? 'success' : 'warning'}>
@@ -152,13 +161,28 @@ export function SettingsPage() {
 
       {/* Appearance */}
       <section className="card-surface p-5 space-y-3">
-        <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Appearance</h2>
-        <div className="flex items-center gap-2.5">
-          <Button variant={theme === 'light' ? 'primary' : 'secondary'} size="sm" onClick={() => setTheme('light')}>
-            <Sun className="h-3.5 w-3.5" aria-hidden="true" /> Light Theme
+        <div>
+          <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Appearance</h2>
+          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
+            Switch between warm daylight paper and night studio surfaces.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant={theme === 'light' ? 'primary' : 'secondary'}
+            size="sm"
+            aria-pressed={theme === 'light'}
+            onClick={() => setTheme('light')}
+          >
+            <Sun className="h-3.5 w-3.5" aria-hidden="true" /> Studio Paper (Light)
           </Button>
-          <Button variant={theme === 'dark' ? 'primary' : 'secondary'} size="sm" onClick={() => setTheme('dark')}>
-            <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Dark Theme
+          <Button
+            variant={theme === 'dark' ? 'primary' : 'secondary'}
+            size="sm"
+            aria-pressed={theme === 'dark'}
+            onClick={() => setTheme('dark')}
+          >
+            <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Studio Night (Dark)
           </Button>
         </div>
       </section>
@@ -168,7 +192,7 @@ export function SettingsPage() {
         <div>
           <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Business &amp; Invoice Settings</h2>
           <p className="text-[12.5px] text-[var(--text-muted)] mt-0.5">
-            Currency locked to <strong>INR (₹)</strong> using integer-paise math. Default timezone: <strong>Asia/Kolkata</strong>.
+            Currency locked to <strong>INR (₹)</strong> · Default timezone: <strong>Asia/Kolkata</strong>.
           </p>
         </div>
 
@@ -233,16 +257,16 @@ export function SettingsPage() {
 
       {/* Default Pricing Catalog */}
       <section className="card-surface overflow-hidden">
-        <div className="border-b border-[var(--border-default)] px-5 py-3.5 flex items-center justify-between gap-2">
+        <div className="border-b border-[var(--border-default)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Tags className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+            <VectorInvoiceRupee className="h-4 w-4 text-[var(--accent-primary)]" />
             <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Default Service Pricing</h2>
           </div>
-          <span className="text-[11.5px] text-[var(--text-muted)]">Never alters historical agreements or issued invoices</span>
+          <span className="text-[11.5px] text-[var(--text-muted)]">Existing client packages &amp; invoices stay unchanged</span>
         </div>
         <div className="divide-y divide-[var(--border-default)]">
           {state.services.map((srv) => (
-            <div key={srv.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div key={srv.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-[var(--bg-hover)] transition-colors">
               <div>
                 <p className="text-[13.5px] font-medium text-[var(--text-primary)]">{srv.name}</p>
                 <p className="text-[11.5px] text-[var(--text-muted)]">Per {srv.unitLabel} · {srv.pricingMode.replace('_', ' ')}</p>
@@ -255,7 +279,7 @@ export function SettingsPage() {
                   aria-label={`Default rate for ${srv.name}`}
                   value={serviceDrafts[srv.id] ?? ''}
                   onChange={(e) => setServiceDrafts((prev) => ({ ...prev, [srv.id]: e.target.value }))}
-                  className="h-8 w-24 rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[13px] tabular-nums"
+                  className="h-8 w-24 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[13px] tabular-nums focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
                 />
                 <Button variant="secondary" size="sm" onClick={() => void saveServiceRate(srv.id)}>
                   Save
@@ -274,13 +298,14 @@ export function SettingsPage() {
         <div className="border-b border-[var(--border-default)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Activity History (Read-Only)</h2>
+            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Activity History</h2>
+            <Badge tone="neutral" dot={false}>Read-only</Badge>
           </div>
           <select
             aria-label="Filter activity log"
             value={logFilter}
             onChange={(e) => setLogFilter(e.target.value)}
-            className="h-8 rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[12px]"
+            className="h-8 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[12px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
           >
             <option value="all">All Actions</option>
             <option value="client">Clients</option>

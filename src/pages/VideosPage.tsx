@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Film,
@@ -73,6 +73,15 @@ export function VideosPage() {
 
   const statusFilter = (searchParams.get('status') || 'all') as 'all' | VideoStatus;
   const clientMap = selectClientMap(state);
+
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      setAddOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('create');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const setStatusFilter = (next: string) => {
     if (next === 'all') searchParams.delete('status');
@@ -156,24 +165,29 @@ export function VideosPage() {
     <div className="space-y-5">
       {/* Header + View Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-[13px] text-[var(--text-muted)]">
-          Track all 8 production stages independently from billable eligibility &amp; revision limits.
-        </p>
+        <div>
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
+            Production Board
+          </p>
+          <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+            Kanban &amp; list production pipeline.
+          </p>
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <div
             role="group"
             aria-label="Switch video view"
-            className="inline-flex rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5"
+            className="inline-flex rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/75 p-0.5"
           >
             <button
               type="button"
               onClick={() => setViewMode('kanban')}
               aria-pressed={viewMode === 'kanban'}
-              className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-[12.5px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12.5px] font-medium transition-all duration-150 ${
                 viewMode === 'kanban'
-                  ? 'bg-[var(--accent-primary)] text-white'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                  ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)]'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -183,10 +197,10 @@ export function VideosPage() {
               type="button"
               onClick={() => setViewMode('table')}
               aria-pressed={viewMode === 'table'}
-              className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-[12.5px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12.5px] font-medium transition-all duration-150 ${
                 viewMode === 'table'
-                  ? 'bg-[var(--accent-primary)] text-white'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                  ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)]'
               }`}
             >
               <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -201,29 +215,41 @@ export function VideosPage() {
       </div>
 
       {/* Live Video Statistics Strip */}
-      <div className="card-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-default)]">
+      <div className="card-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-default)] overflow-hidden">
         {[
-          { label: 'Total Videos', value: stats.total, key: 'all' },
-          { label: 'Editing', value: stats.editing, key: 'editing' },
-          { label: 'Awaiting Approval', value: stats.awaitingApproval, key: 'awaiting_approval' },
-          { label: 'Revision Requested', value: stats.revisionRequested, key: 'revision_requested' },
-          { label: 'Approved', value: stats.approved, key: 'approved' },
-          { label: 'Published', value: stats.published, key: 'published' },
-        ].map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setStatusFilter(item.key)}
-            className={`px-4 py-3 text-left transition-colors hover:bg-[var(--bg-hover)] ${
-              statusFilter === item.key ? 'bg-[var(--accent-soft)]/50' : ''
-            }`}
-          >
-            <p className="text-[11.5px] font-medium text-[var(--text-muted)] truncate">{item.label}</p>
-            <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">
-              {item.value}
-            </p>
-          </button>
-        ))}
+          { label: 'Total Videos', value: stats.total, key: 'all', dot: 'var(--accent-primary)' },
+          { label: 'Editing', value: stats.editing, key: 'editing', dot: 'var(--status-info-dot)' },
+          { label: 'Awaiting Approval', value: stats.awaitingApproval, key: 'awaiting_approval', dot: 'var(--status-warning-dot)' },
+          { label: 'Revision Requested', value: stats.revisionRequested, key: 'revision_requested', dot: 'var(--status-danger-dot)' },
+          { label: 'Approved', value: stats.approved, key: 'approved', dot: 'var(--accent-secondary)' },
+          { label: 'Published', value: stats.published, key: 'published', dot: 'var(--status-success-dot)' },
+        ].map((item) => {
+          const isSelected = statusFilter === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setStatusFilter(item.key)}
+              className={`px-4 py-3.5 text-left transition-all duration-150 hover:bg-[var(--bg-warm-tint)]/75 ${
+                isSelected
+                  ? 'bg-[var(--bg-warm-tint)] shadow-[inset_0_-2px_0_0_var(--accent-primary)]'
+                  : ''
+              }`}
+            >
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: item.dot }}
+                  aria-hidden="true"
+                />
+                <p className="text-[11.5px] font-medium text-[var(--text-muted)] truncate">{item.label}</p>
+              </div>
+              <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">
+                {item.value}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
       {/* Search & Filters */}
@@ -240,7 +266,7 @@ export function VideosPage() {
               }}
               aria-label="Search videos by title"
               placeholder="Search by video title, ID, or editor..."
-              className="h-9 w-full rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-9 pr-3 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
+              className="h-9 w-full rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-9 pr-3 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20 transition-colors"
             />
           </div>
 
@@ -252,7 +278,7 @@ export function VideosPage() {
                 setClientIdFilter(e.target.value);
                 setPage(1);
               }}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="all">All Clients</option>
               {state.clients.map((c) => (
@@ -269,7 +295,7 @@ export function VideosPage() {
                 setEditorFilter(e.target.value);
                 setPage(1);
               }}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="all">All Editors</option>
               {editorOptions.map((ed) => (
@@ -283,7 +309,7 @@ export function VideosPage() {
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="all">All Statuses</option>
               {ORDERED_STATUSES.map((st) => (
@@ -300,7 +326,7 @@ export function VideosPage() {
                 setEligibilityFilter(e.target.value as 'all' | BillableEligibility);
                 setPage(1);
               }}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="all">All Billing</option>
               <option value="not_reviewed">Not Reviewed</option>
@@ -317,7 +343,7 @@ export function VideosPage() {
                 setSortField(f);
                 setSortDir(d);
               }}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="deadline:asc">Deadline (Soonest)</option>
               <option value="deadline:desc">Deadline (Latest)</option>
@@ -328,18 +354,38 @@ export function VideosPage() {
           </div>
         </div>
 
-        <label className="inline-flex w-fit items-center gap-2 text-[12px] text-[var(--text-muted)] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={includeArchived}
-            onChange={(e) => {
-              setIncludeArchived(e.target.checked);
-              setPage(1);
-            }}
-            className="h-3.5 w-3.5 rounded accent-[var(--accent-primary)]"
-          />
-          Show archived videos
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="inline-flex w-fit items-center gap-2 text-[12px] text-[var(--text-muted)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(e) => {
+                setIncludeArchived(e.target.checked);
+                setPage(1);
+              }}
+              className="h-3.5 w-3.5 rounded accent-[var(--accent-primary)]"
+            />
+            Show archived videos
+          </label>
+
+          {(search || clientIdFilter !== 'all' || editorFilter !== 'all' || statusFilter !== 'all' || eligibilityFilter !== 'all' || includeArchived) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setClientIdFilter('all');
+                setEditorFilter('all');
+                setStatusFilter('all');
+                setEligibilityFilter('all');
+                setIncludeArchived(false);
+                setPage(1);
+              }}
+              className="text-[12px] font-medium text-[var(--accent-primary)] hover:underline"
+            >
+              Reset all filters
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Content */}
@@ -410,8 +456,8 @@ export function VideosPage() {
                               setDragOverStatus(null);
                             }}
                             onClick={() => navigate(`/videos/${video.id}`)}
-                            className={`card-surface p-3 space-y-2.5 cursor-pointer transition-all hover:border-[var(--border-strong)] ${
-                              draggingId === video.id ? 'opacity-45 ring-2 ring-[var(--accent-primary)]' : ''
+                            className={`card-surface card-interactive p-3 space-y-2.5 cursor-pointer ${
+                              draggingId === video.id ? 'opacity-45 scale-[0.98] ring-2 ring-[var(--accent-primary)]' : ''
                             }`}
                           >
                             <div className="flex items-start gap-1.5">
@@ -486,7 +532,7 @@ export function VideosPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-warm-tint)]/65 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
                   <th className="px-4 py-3">ID</th>
                   <th className="px-3 py-3">Video Title</th>
                   <th className="px-3 py-3">Client</th>
@@ -508,7 +554,7 @@ export function VideosPage() {
                     <tr
                       key={video.id}
                       onClick={() => navigate(`/videos/${video.id}`)}
-                      className={`hover:bg-[var(--bg-hover)] cursor-pointer ${video.archivedAt ? 'opacity-65' : ''}`}
+                      className={`hover:bg-[var(--bg-warm-tint)]/45 cursor-pointer transition-colors ${video.archivedAt ? 'opacity-65' : ''}`}
                     >
                       <td className="px-4 py-3 font-mono text-[11.5px] text-[var(--text-muted)] whitespace-nowrap">
                         {video.id}

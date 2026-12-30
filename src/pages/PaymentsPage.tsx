@@ -6,7 +6,6 @@ import {
   XCircle,
   Plus,
   Download,
-  IndianRupee,
   Clock,
   AlertCircle,
   Receipt,
@@ -14,7 +13,9 @@ import {
   Copy,
   Eye,
   ShieldCheck,
+  type LucideIcon,
 } from 'lucide-react';
+import { VectorInvoiceRupee } from '../components/brand/StudioIcons';
 import { useDataStore } from '../store/dataStore';
 import { getEffectiveInvoiceStatus, selectClientMap } from '../store/selectors';
 import {
@@ -183,10 +184,15 @@ export function PaymentsPage() {
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-[13px] text-[var(--text-muted)]">
-          Manual payment recording, verification workflow, PDF receipts, and client reminders.
-        </p>
-        <Button variant="primary" size="sm" onClick={() => setRecordOpen(true)}>
+        <div>
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
+            Payment Settlements
+          </p>
+          <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+            Verify payments, receipts &amp; client reminders.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" onClick={() => setRecordOpen(true)} className="shrink-0">
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Record Payment
         </Button>
@@ -198,7 +204,7 @@ export function PaymentsPage() {
           label="Total Received"
           value={formatINR(stats.totalReceivedPaise, { compact: true })}
           subtext="All verified settlements"
-          icon={IndianRupee}
+          icon={VectorInvoiceRupee as unknown as LucideIcon}
           tone="success"
         />
         <KpiCard
@@ -230,9 +236,13 @@ export function PaymentsPage() {
         />
       </div>
 
-      {/* Tabs */}
-      <div className="border-b border-[var(--border-default)] overflow-x-auto">
-        <div role="tablist" className="flex items-center gap-1 min-w-max">
+      {/* Segmented Tabs */}
+      <div className="overflow-x-auto no-scrollbar">
+        <div
+          role="tablist"
+          aria-label="Payment workspace views"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-1 min-w-max"
+        >
           {(
             [
               { id: 'ledger', label: `Payments Ledger (${state.payments.length})` },
@@ -246,10 +256,10 @@ export function PaymentsPage() {
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`border-b-2 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors ${
+              className={`rounded-[7px] px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-all duration-150 ${
                 tab === t.id
-                  ? 'border-[var(--accent-primary)] text-[var(--accent-primary)]'
-                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {t.label}
@@ -266,7 +276,7 @@ export function PaymentsPage() {
               aria-label="Filter by client"
               value={clientFilter}
               onChange={(e) => setClientFilter(e.target.value)}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="all">All Clients</option>
               {state.clients.map((c) => (
@@ -277,7 +287,7 @@ export function PaymentsPage() {
               aria-label="Filter by invoice"
               value={invoiceFilter}
               onChange={(e) => setInvoiceFilter(e.target.value)}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="all">All Invoices</option>
               {state.invoices.map((i) => (
@@ -288,7 +298,7 @@ export function PaymentsPage() {
               aria-label="Filter by method"
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value as 'all' | PaymentMethod)}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="all">All Methods</option>
               {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((m) => (
@@ -299,7 +309,7 @@ export function PaymentsPage() {
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | PaymentStatus)}
-              className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px]"
+              className="h-9 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
             >
               <option value="all">All Statuses</option>
               <option value="pending">Pending Verification</option>
@@ -347,10 +357,20 @@ export function PaymentsPage() {
               onAction={() => setRecordOpen(true)}
             />
           ) : (
-            <div className="card-surface overflow-x-auto">
+            <div className="card-surface overflow-hidden">
+              <div className="border-b border-[var(--border-default)] px-5 py-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[var(--text-primary)]">
+                  <VectorInvoiceRupee className="h-4 w-4 text-[var(--accent-primary)]" />
+                  Recorded Payments
+                </span>
+                <span className="text-[12px] text-[var(--text-muted)] tabular-nums">
+                  {filtered.length} record{filtered.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                  <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                     <th className="px-5 py-3">Date</th>
                     <th className="px-3 py-3">Invoice / Client</th>
                     <th className="px-3 py-3 hidden md:table-cell">Method / Kind</th>
@@ -454,6 +474,7 @@ export function PaymentsPage() {
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -483,7 +504,7 @@ export function PaymentsPage() {
               const lastRem = (state.paymentReminders ?? []).find((r) => r.invoiceId === inv.id);
               const hasValidPhone = Boolean(buildWhatsAppReminderUrl(cli?.phone, 'test'));
               return (
-                <div key={inv.id} className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div key={inv.id} className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--bg-hover)] transition-colors">
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link to={`/invoices/${inv.id}`} className="font-semibold text-[13.5px] tabular-nums text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline">

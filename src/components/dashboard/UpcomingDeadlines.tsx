@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { CalendarClock, ArrowRight, AlertTriangle } from 'lucide-react';
+import { ArrowRight, AlertTriangle } from 'lucide-react';
+import { VectorScheduleCal } from '../brand/StudioIcons';
 import { Badge } from '../ui/Badge';
 import { getDeadlineBadge } from '../../lib/dates';
 import type { Client, Video } from '../../types/domain';
@@ -16,7 +17,7 @@ export function UpcomingDeadlines({
     <section className="card-surface flex flex-col">
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border-default)] px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+          <VectorScheduleCal className="h-4 w-4 text-[var(--accent-primary)]" />
           <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Upcoming Deadlines</h2>
         </div>
         <Link
@@ -41,7 +42,7 @@ export function UpcomingDeadlines({
             return (
               <li
                 key={video.id}
-                className="hover:bg-[var(--bg-hover)] transition-colors"
+                className="hover:bg-[var(--bg-warm-tint)]/45 transition-colors"
               >
                 <Link
                   to={`/videos/${video.id}`}

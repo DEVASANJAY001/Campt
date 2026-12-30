@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from './store/themeStore';
 import { AuthRoleProvider, useAuthRole } from './store/authRoleStore';
 import { DataStoreProvider } from './store/dataStore';
 import { ClientPortalProvider } from './store/clientPortalStore';
 import { ToastProvider } from './components/ui/Toast';
+import { PageSkeleton } from './components/ui/Skeleton';
 import { AppShell } from './components/layout/AppShell';
 import { ClientPortalLayout } from './components/layout/ClientPortalLayout';
 import { LiveAuthGate } from './components/auth/LiveAuthGate';
@@ -43,12 +43,7 @@ const PortalNotificationsPage = lazy(() => import('./pages/portal/PortalNotifica
 const PortalProfilePage = lazy(() => import('./pages/portal/PortalProfilePage').then((m) => ({ default: m.PortalProfilePage })));
 
 function PageLoader() {
-  return (
-    <div className="flex items-center justify-center py-20 gap-2 text-[13px] text-[var(--text-muted)]">
-      <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" aria-hidden="true" />
-      Loading view...
-    </div>
-  );
+  return <PageSkeleton />;
 }
 
 function AdminApp() {

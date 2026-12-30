@@ -36,7 +36,7 @@ export function RevenueChart({ data }: { data: MonthlyRevenuePoint[] }) {
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 py-1 text-[11.5px] font-medium transition-opacity"
             style={{ opacity: showBilled ? 1 : 0.45 }}
           >
-            <span className="h-2 w-2 rounded-full bg-[#94a3b8]" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-[#a8a29e]" aria-hidden="true" />
             Billed
           </button>
           <button
@@ -46,7 +46,7 @@ export function RevenueChart({ data }: { data: MonthlyRevenuePoint[] }) {
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 py-1 text-[11.5px] font-medium transition-opacity"
             style={{ opacity: showCollected ? 1 : 0.45 }}
           >
-            <span className="h-2 w-2 rounded-full bg-[#2563eb]" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-[#c2410c]" aria-hidden="true" />
             Collected
           </button>
         </div>
@@ -93,8 +93,8 @@ export function RevenueChart({ data }: { data: MonthlyRevenuePoint[] }) {
                 <Bar
                   dataKey="billedRupees"
                   name="billedRupees"
-                  fill="#94a3b8"
-                  radius={[4, 4, 0, 0]}
+                  fill="#a8a29e"
+                  radius={[5, 5, 0, 0]}
                   maxBarSize={28}
                 />
               )}
@@ -102,8 +102,8 @@ export function RevenueChart({ data }: { data: MonthlyRevenuePoint[] }) {
                 <Bar
                   dataKey="collectedRupees"
                   name="collectedRupees"
-                  fill="#2563eb"
-                  radius={[4, 4, 0, 0]}
+                  fill="#c2410c"
+                  radius={[5, 5, 0, 0]}
                   maxBarSize={28}
                 />
               )}

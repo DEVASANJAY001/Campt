@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { FileText, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { VectorInvoiceRupee } from '../brand/StudioIcons';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { formatINR } from '../../lib/money';
@@ -21,7 +22,7 @@ export function RecentInvoices({
     <section className="card-surface flex flex-col">
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border-default)] px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <FileText className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+          <VectorInvoiceRupee className="h-4 w-4 text-[var(--accent-primary)]" />
           <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Recent Invoices</h2>
         </div>
         <Link
@@ -41,7 +42,7 @@ export function RecentInvoices({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              <tr className="border-b border-[var(--border-default)] bg-[var(--bg-warm-tint)]/65 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 <th className="px-5 py-2.5">Invoice</th>
                 <th className="px-3 py-2.5">Client</th>
                 <th className="px-3 py-2.5 hidden sm:table-cell">Due</th>
@@ -57,7 +58,7 @@ export function RecentInvoices({
                 const client = clientMap.get(inv.clientId);
                 const canPay = eff !== 'paid' && eff !== 'cancelled' && eff !== 'draft' && inv.balancePaise > 0;
                 return (
-                  <tr key={inv.id} className="hover:bg-[var(--bg-hover)] transition-colors">
+                  <tr key={inv.id} className="hover:bg-[var(--bg-warm-tint)]/45 transition-colors">
                     <td className="px-5 py-3 font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                       <Link to={`/invoices/${inv.id}`} className="hover:text-[var(--accent-primary)] hover:underline">
                         {inv.invoiceNumber}

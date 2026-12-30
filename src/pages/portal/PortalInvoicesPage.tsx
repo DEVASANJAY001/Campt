@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, FileText, CreditCard } from 'lucide-react';
+import { Download, FileText, ArrowRight } from 'lucide-react';
+import { VectorInvoiceRupee } from '../../components/brand/StudioIcons';
 import { useClientPortal } from '../../store/clientPortalStore';
 import { getEffectiveInvoiceStatus } from '../../store/selectors';
 import { computeInvoicePaymentSummary } from '../../lib/billingRules';
@@ -12,6 +13,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/Toast';
 
 export function PortalInvoicesPage() {
@@ -20,11 +22,11 @@ export function PortalInvoicesPage() {
   const [selected, setSelected] = useState<Invoice | null>(null);
 
   if (loading) {
-    return <p className="py-12 text-center text-[13.5px] text-[var(--text-muted)]">Loading your invoices...</p>;
+    return <TableSkeleton rows={5} />;
   }
   if (error) {
     return (
-      <div role="alert" className="rounded-[9px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] p-4 text-[13px] text-[var(--status-danger-text)]">
+      <div role="alert" className="rounded-[12px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] p-4 text-[13px] text-[var(--status-danger-text)]">
         {error}
       </div>
     );
@@ -53,7 +55,7 @@ export function PortalInvoicesPage() {
       <EmptyState
         icon={FileText}
         title="No invoices issued yet"
-        description="Once an invoice is approved and sent by our studio team, you can view and download it here."
+        description="Issued invoices will appear here once finalized by our studio."
       />
     );
   }
@@ -73,27 +75,45 @@ export function PortalInvoicesPage() {
 
   return (
     <div className="space-y-4">
-      {/* Unified 3-Column Summary Strip (matches Sleek mobile design) */}
-      <section aria-label="Billing totals" className="card-surface overflow-hidden">
+      {/* Header strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <p className="inline-flex items-center gap-2 text-[13.5px] font-medium text-[var(--text-secondary)]">
+          <VectorInvoiceRupee className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
+          <span>
+            <span className="font-semibold tabular-nums text-[var(--text-primary)]">{visibleInvoices.length}</span>{' '}
+            {visibleInvoices.length === 1 ? 'invoice' : 'invoices'} · INR
+          </span>
+        </p>
+        <Link
+          to="/portal/payments"
+          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--accent-primary)] hover:underline"
+        >
+          Payment History
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+
+      {/* Unified 3-Column Summary Strip */}
+      <section aria-label="Billing totals" className="card-warm overflow-hidden">
         <div className="grid grid-cols-3 divide-x divide-[var(--border-default)]">
-          <div className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-              Total Invoiced
+          <div className="p-3.5 sm:p-4">
+            <p className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              Invoiced
             </p>
             <p className="mt-1 text-[15px] sm:text-[20px] font-semibold tabular-nums text-[var(--text-primary)] truncate">
               {formatINR(totalBilledPaise, { compact: true })}
             </p>
           </div>
-          <div className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          <div className="p-3.5 sm:p-4">
+            <p className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               Verified Paid
             </p>
             <p className="mt-1 text-[15px] sm:text-[20px] font-semibold tabular-nums text-[var(--status-success-text)] truncate">
               {formatINR(totalPaidPaise, { compact: true })}
             </p>
           </div>
-          <div className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          <div className="p-3.5 sm:p-4">
+            <p className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               Outstanding
             </p>
             <p className="mt-1 text-[15px] sm:text-[20px] font-semibold tabular-nums text-[var(--text-primary)] truncate">
@@ -103,49 +123,55 @@ export function PortalInvoicesPage() {
         </div>
       </section>
 
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <p className="text-[12px] text-[var(--text-muted)]">All amounts in INR</p>
-        <Link to="/portal/payments" className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--accent-primary)] hover:underline">
-          <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-          Payment History
-        </Link>
-      </div>
-
-      {/* Mobile Invoice Cards (Sleek native-app cards, zero horizontal scroll) */}
+      {/* Mobile Invoice Cards */}
       <div className="space-y-3 md:hidden">
         {visibleInvoices.map((inv) => {
           const eff = getEffectiveInvoiceStatus(inv);
           const meta = INVOICE_STATUS_META[eff];
           return (
-            <article key={inv.id} className="card-surface p-4 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Invoice</p>
-                  <p className="text-[16px] font-semibold tabular-nums text-[var(--text-primary)]">{inv.invoiceNumber}</p>
+            <article key={inv.id} className="card-surface card-interactive p-4 space-y-3">
+              <button
+                type="button"
+                onClick={() => setSelected(inv)}
+                className="w-full text-left space-y-3 focus-visible:outline-none"
+                aria-label={`View invoice ${inv.invoiceNumber}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                      <VectorInvoiceRupee className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Invoice</p>
+                      <p className="text-[15.5px] font-semibold tabular-nums text-[var(--text-primary)] truncate">
+                        {inv.invoiceNumber}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge tone={meta.tone}>{meta.label}</Badge>
                 </div>
-                <Badge tone={meta.tone}>{meta.label}</Badge>
-              </div>
 
-              <div className="flex items-end justify-between gap-3">
-                <div className="text-[12px] text-[var(--text-muted)] tabular-nums">
-                  <p>{formatShortDateIN(inv.billingPeriodStart)} – {formatShortDateIN(inv.billingPeriodEnd)}</p>
-                  <p>Due {formatDateIN(inv.dueDate)}</p>
+                <div className="flex items-end justify-between gap-3">
+                  <div className="text-[12px] text-[var(--text-muted)] tabular-nums">
+                    <p>{formatShortDateIN(inv.billingPeriodStart)} – {formatShortDateIN(inv.billingPeriodEnd)}</p>
+                    <p>Due {formatDateIN(inv.dueDate)}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Balance</p>
+                    <p className="text-[17px] font-semibold tabular-nums text-[var(--text-primary)]">
+                      {formatINR(inv.balancePaise, { compact: true })}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Balance</p>
-                  <p className="text-[17px] font-semibold tabular-nums text-[var(--text-primary)]">
-                    {formatINR(inv.balancePaise, { compact: true })}
-                  </p>
-                </div>
-              </div>
+              </button>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border-default)]">
                 <Button variant="secondary" size="sm" className="h-9 justify-center" onClick={() => setSelected(inv)}>
-                  View
+                  View Details
                 </Button>
                 <Button variant="secondary" size="sm" className="h-9 justify-center" onClick={() => handleDownload(inv)}>
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Download PDF
+                  PDF
                 </Button>
               </div>
             </article>
@@ -157,7 +183,7 @@ export function PortalInvoicesPage() {
       <div className="hidden md:block card-surface overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <tr className="border-b border-[var(--border-default)] bg-[var(--bg-warm-tint)]/75 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               <th className="px-5 py-3">Invoice #</th>
               <th className="px-3 py-3">Billing Period</th>
               <th className="px-3 py-3">Issued</th>
@@ -174,8 +200,8 @@ export function PortalInvoicesPage() {
               const eff = getEffectiveInvoiceStatus(inv);
               const meta = INVOICE_STATUS_META[eff];
               return (
-                <tr key={inv.id} className="hover:bg-[var(--bg-subtle)]/35 transition-colors">
-                  <td className="px-5 py-3 font-medium tabular-nums text-[var(--text-primary)]">{inv.invoiceNumber}</td>
+                <tr key={inv.id} className="hover:bg-[var(--bg-hover)]/65 transition-colors">
+                  <td className="px-5 py-3 font-semibold tabular-nums text-[var(--text-primary)]">{inv.invoiceNumber}</td>
                   <td className="px-3 py-3 tabular-nums text-[var(--text-muted)] whitespace-nowrap">
                     {formatShortDateIN(inv.billingPeriodStart)} – {formatShortDateIN(inv.billingPeriodEnd)}
                   </td>
@@ -210,7 +236,7 @@ export function PortalInvoicesPage() {
         title={selected ? `Invoice ${selected.invoiceNumber}` : 'Invoice Details'}
         description={
           selected
-            ? `Billing period: ${formatDateIN(selected.billingPeriodStart)} – ${formatDateIN(selected.billingPeriodEnd)}`
+            ? `${formatDateIN(selected.billingPeriodStart)} – ${formatDateIN(selected.billingPeriodEnd)}`
             : undefined
         }
         footer={
@@ -226,21 +252,23 @@ export function PortalInvoicesPage() {
       >
         {selected && selectedSummary && (
           <div className="space-y-5 text-[13px]">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-[var(--bg-subtle)]/60 p-3">
-              <p className="text-[12px] text-[var(--text-muted)]">Issued {formatDateIN(selected.issueDate)} · Due {formatDateIN(selected.dueDate)}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-warm-tint)]/60 p-3">
+              <p className="text-[12px] text-[var(--text-muted)] tabular-nums">
+                Issued {formatDateIN(selected.issueDate)} · Due {formatDateIN(selected.dueDate)}
+              </p>
               <Badge tone={INVOICE_STATUS_META[getEffectiveInvoiceStatus(selected)].tone}>
                 {INVOICE_STATUS_META[getEffectiveInvoiceStatus(selected)].label}
               </Badge>
             </div>
 
-            <div className="overflow-x-auto rounded-[8px] border border-[var(--border-default)]">
+            <div className="overflow-x-auto rounded-[10px] border border-[var(--border-default)]">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/40 text-[11.5px] font-semibold uppercase text-[var(--text-muted)]">
+                  <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/50 text-[11.5px] font-semibold uppercase text-[var(--text-muted)]">
                     <th className="px-3.5 py-2">Description</th>
                     <th className="px-3 py-2 text-right">Qty</th>
                     <th className="px-3 py-2 text-right">Rate</th>
-                    <th className="px-3.5 py-2 text-right">Amount</th>
+                    <th className="px-3 py-2 text-right">Amount</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-default)]">
@@ -249,7 +277,7 @@ export function PortalInvoicesPage() {
                       <td className="px-3.5 py-2.5 text-[var(--text-primary)]">{it.description}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums text-[var(--text-secondary)]">{it.quantity}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums text-[var(--text-secondary)]">{formatINR(it.unitPricePaise)}</td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums font-medium text-[var(--text-primary)]">{formatINR(it.lineTotalPaise)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums font-medium text-[var(--text-primary)]">{formatINR(it.lineTotalPaise)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -285,8 +313,8 @@ export function PortalInvoicesPage() {
             </div>
 
             {(selected.snapshot?.paymentInstructions || settings.paymentInstructions) && (
-              <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/40 p-3.5">
-                <p className="text-[12px] font-semibold text-[var(--text-primary)] mb-1">Payment Instructions</p>
+              <div className="rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-warm-tint)]/55 p-3.5">
+                <p className="text-[12px] font-semibold text-[var(--text-primary)] mb-1">Payment Details</p>
                 <p className="text-[12.5px] text-[var(--text-secondary)] whitespace-pre-wrap">
                   {selected.snapshot?.paymentInstructions || settings.paymentInstructions}
                 </p>
@@ -295,8 +323,8 @@ export function PortalInvoicesPage() {
 
             {selectedPayments.length > 0 && (
               <div>
-                <p className="text-[12px] font-semibold text-[var(--text-primary)] mb-2">Payment History</p>
-                <div className="divide-y divide-[var(--border-default)] rounded-[8px] border border-[var(--border-default)]">
+                <p className="text-[12px] font-semibold text-[var(--text-primary)] mb-2">Payments</p>
+                <div className="divide-y divide-[var(--border-default)] rounded-[10px] border border-[var(--border-default)]">
                   {selectedPayments.map((p) => (
                     <div key={p.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12.5px]">
                       <div>

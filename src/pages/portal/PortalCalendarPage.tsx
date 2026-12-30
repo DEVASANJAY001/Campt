@@ -14,7 +14,8 @@ import {
   subMonths,
   subWeeks,
 } from 'date-fns';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Send } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Send } from 'lucide-react';
+import { VectorScheduleCal } from '../../components/brand/StudioIcons';
 import { useClientPortal } from '../../store/clientPortalStore';
 import { useAuthRole } from '../../store/authRoleStore';
 import { submitScheduleChangeRequest } from '../../services/clientPortalService';
@@ -26,6 +27,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
 import { FieldWrapper, TextArea } from '../../components/ui/FormField';
 import { DatePicker } from '../../components/ui/DatePicker';
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/Toast';
 import { cn } from '../../lib/cn';
 
@@ -61,7 +63,7 @@ export function PortalCalendarPage() {
           video: v,
           date: v.deadline,
           kind: v.status === 'awaiting_approval' ? 'review' : 'deadline',
-          label: v.status === 'awaiting_approval' ? 'Review due' : 'Editing deadline',
+          label: v.status === 'awaiting_approval' ? 'Review due' : 'Edit due',
           tone: v.status === 'awaiting_approval' ? 'warning' : 'neutral',
         });
       }
@@ -159,38 +161,51 @@ export function PortalCalendarPage() {
   const navNext = () => setCursor((d) => (view === 'week' ? addWeeks(d, 1) : addMonths(d, 1)));
 
   if (loading) {
-    return <p className="py-12 text-center text-[13.5px] text-[var(--text-muted)]">Loading content calendar...</p>;
+    return <PageSkeleton />;
   }
   if (error) {
     return (
-      <div role="alert" className="rounded-[9px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] p-4 text-[13px] text-[var(--status-danger-text)]">
+      <div role="alert" className="rounded-[12px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] p-4 text-[13px] text-[var(--status-danger-text)]">
         {error}
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Toolbar */}
-      <div className="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" size="icon" onClick={navPrev} aria-label="Previous period">
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setCursor(new Date())}>
-            Today
-          </Button>
-          <Button variant="secondary" size="icon" onClick={navNext} aria-label="Next period">
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <h2 className="ml-2 text-[15px] font-semibold text-[var(--text-primary)]">
-            {view === 'week'
-              ? `${format(weekDays[0], 'dd MMM')} – ${format(weekDays[6], 'dd MMM yyyy')}`
-              : format(cursor, 'MMMM yyyy')}
+      <div className="card-surface p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          {view !== 'upcoming' && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button variant="secondary" size="icon" onClick={navPrev} aria-label="Previous period">
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setCursor(new Date())}>
+                Today
+              </Button>
+              <Button variant="secondary" size="icon" onClick={navNext} aria-label="Next period">
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+          <h2 className="inline-flex items-center gap-2 ml-1 text-[16px] sm:text-[17px] font-semibold text-[var(--text-primary)] truncate">
+            <VectorScheduleCal className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
+            <span className="truncate">
+              {view === 'upcoming'
+                ? 'Upcoming Schedule'
+                : view === 'week'
+                  ? `${format(weekDays[0], 'dd MMM')} – ${format(weekDays[6], 'dd MMM yyyy')}`
+                  : format(cursor, 'MMMM yyyy')}
+            </span>
           </h2>
         </div>
 
-        <div className="flex items-center gap-1 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-0.5 self-start sm:self-auto">
+        <div
+          role="group"
+          aria-label="Calendar view"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-1 self-start sm:self-auto"
+        >
           {([
             ['month', 'Month'],
             ['week', 'Week'],
@@ -199,12 +214,13 @@ export function PortalCalendarPage() {
             <button
               key={id}
               type="button"
+              aria-pressed={view === id}
               onClick={() => setView(id)}
               className={cn(
-                'rounded-[6px] px-3 py-1.5 text-[12.5px] font-medium transition-colors',
+                'rounded-[7px] px-3 py-1.5 text-[12.5px] font-medium transition-colors',
                 view === id
-                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]',
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
               )}
             >
               {label}
@@ -213,12 +229,14 @@ export function PortalCalendarPage() {
         </div>
       </div>
 
-      {/* Note about read-only schedules */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 px-4 py-2.5 text-[12.5px] text-[var(--text-secondary)]">
-        <span className="inline-flex items-center gap-1.5">
-          <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-          Publishing dates are managed by our studio team. Need to move an upload? Send a request below.
-        </span>
+      {/* Studio schedule request bar */}
+      <div className="card-warm flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13px] text-[var(--text-secondary)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+            <VectorScheduleCal className="h-4 w-4" />
+          </span>
+          <span className="leading-snug">Upload dates are set by our studio. Need to adjust a slot?</span>
+        </div>
         {schedulableForRequest.length > 0 && (
           <Button variant="secondary" size="sm" onClick={() => openRequestModal(schedulableForRequest[0])}>
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
@@ -231,9 +249,9 @@ export function PortalCalendarPage() {
       {view === 'month' && (
         <div className="card-surface overflow-x-auto">
           <div className="min-w-[680px]">
-            <div className="grid grid-cols-7 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]/60 text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <div className="grid grid-cols-7 border-b border-[var(--border-default)] bg-[var(--bg-warm-tint)]/75 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-                <div key={d} className="px-3 py-2 text-center">
+                <div key={d} className="px-3 py-2.5 text-center">
                   {d}
                 </div>
               ))}
@@ -248,8 +266,9 @@ export function PortalCalendarPage() {
                   <div
                     key={key}
                     className={cn(
-                      'min-h-[108px] p-2 align-top',
-                      !inMonth && 'bg-[var(--bg-subtle)]/40 opacity-60',
+                      'min-h-[110px] p-2 align-top transition-colors',
+                      !inMonth && 'bg-[var(--bg-subtle)]/45 opacity-60',
+                      isToday && 'bg-[var(--bg-warm-tint)]/55',
                     )}
                   >
                     <div className="flex items-center justify-between mb-1.5">
@@ -270,7 +289,7 @@ export function PortalCalendarPage() {
                           key={ev.id}
                           to={`/portal/videos/${ev.video.id}`}
                           className={cn(
-                            'block truncate rounded-[5px] px-1.5 py-1 text-[11.5px] font-medium hover:opacity-85',
+                            'block truncate rounded-[6px] px-1.5 py-1 text-[11.5px] font-medium transition-opacity hover:opacity-85',
                             ev.kind === 'published'
                               ? 'bg-[var(--status-success-bg)] text-[var(--status-success-text)]'
                               : ev.kind === 'scheduled'
@@ -285,7 +304,7 @@ export function PortalCalendarPage() {
                         </Link>
                       ))}
                       {dayEvents.length > 3 && (
-                        <p className="px-1 text-[11px] text-[var(--text-muted)]">+{dayEvents.length - 3} more</p>
+                        <p className="px-1 text-[11px] font-medium text-[var(--text-muted)]">+{dayEvents.length - 3} more</p>
                       )}
                     </div>
                   </div>
@@ -306,28 +325,32 @@ export function PortalCalendarPage() {
               <div
                 key={key}
                 className={cn(
-                  'card-surface p-3 flex flex-col gap-2 min-h-[150px]',
-                  isToday && 'ring-1 ring-[var(--accent-primary)]',
+                  'card-surface p-3.5 flex flex-col gap-2.5 min-h-[152px]',
+                  isToday && 'border-[var(--accent-primary)]/50 bg-[var(--bg-warm-tint)]/45',
                 )}
               >
-                <div className="flex items-baseline justify-between border-b border-[var(--border-default)] pb-1.5">
-                  <span className="text-[12px] font-semibold text-[var(--text-muted)]">{format(day, 'EEE')}</span>
-                  <span className={cn('text-[14px] font-semibold tabular-nums', isToday ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]')}>
+                <div className="flex items-baseline justify-between border-b border-[var(--border-default)] pb-2">
+                  <span className="text-[11.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                    {format(day, 'EEE')}
+                  </span>
+                  <span className={cn('text-[13.5px] font-semibold tabular-nums', isToday ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]')}>
                     {format(day, 'd MMM')}
                   </span>
                 </div>
                 {dayEvents.length === 0 ? (
-                  <p className="text-[12px] text-[var(--text-muted)] pt-2">No events</p>
+                  <p className="text-[12px] text-[var(--text-muted)] pt-1">No events</p>
                 ) : (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {dayEvents.map((ev) => (
                       <Link
                         key={ev.id}
                         to={`/portal/videos/${ev.video.id}`}
-                        className="block rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 p-2 hover:border-[var(--accent-primary)] transition-colors"
+                        className="card-interactive block rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5"
                       >
-                        <p className="text-[12px] font-medium text-[var(--text-primary)] line-clamp-2">{ev.video.title}</p>
-                        <div className="mt-1">
+                        <p className="text-[12.5px] font-medium text-[var(--text-primary)] line-clamp-2 leading-snug">
+                          {ev.video.title}
+                        </p>
+                        <div className="mt-1.5">
                           <Badge tone={ev.tone} dot={false}>{ev.label}</Badge>
                         </div>
                       </Link>
@@ -345,28 +368,34 @@ export function PortalCalendarPage() {
           <EmptyState
             icon={CalendarDays}
             title="No upcoming dates scheduled"
-            description="Deadlines, review dates, and YouTube upload schedules for your videos will show up here."
+            description="Deadlines, reviews, and upload dates will appear here."
           />
         ) : (
-          <div className="card-surface divide-y divide-[var(--border-default)]">
+          <div className="card-surface divide-y divide-[var(--border-default)] overflow-hidden">
             {upcomingEvents.map((ev) => (
-              <div key={ev.id} className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div
+                key={ev.id}
+                className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--bg-hover)]/60 transition-colors"
+              >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link to={`/portal/videos/${ev.video.id}`} className="text-[14px] font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline truncate">
+                    <Link
+                      to={`/portal/videos/${ev.video.id}`}
+                      className="text-[14px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline truncate"
+                    >
                       {ev.video.title}
                     </Link>
                     <Badge tone={VIDEO_STATUS_META[ev.video.status].tone} dot={false}>
-                      {VIDEO_STATUS_META[ev.video.status].label}
+                      {VIDEO_STATUS_META[ev.video.status].shortLabel}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)] tabular-nums">
+                  <p className="mt-1 text-[12.5px] text-[var(--text-muted)] tabular-nums">
                     {ev.label} · {formatDateIN(ev.date)}
                     {ev.video.timezone ? ` (${ev.video.timezone})` : ''}
                   </p>
                 </div>
                 {(ev.kind === 'scheduled' || ev.video.status === 'approved') && (
-                  <Button variant="secondary" size="sm" onClick={() => openRequestModal(ev.video)}>
+                  <Button variant="secondary" size="sm" onClick={() => openRequestModal(ev.video)} className="self-start sm:self-auto shrink-0">
                     Request Change
                   </Button>
                 )}
@@ -379,22 +408,23 @@ export function PortalCalendarPage() {
       {/* Existing Schedule Change Requests */}
       {scheduleChangeRequests.length > 0 && (
         <section className="card-surface overflow-hidden">
-          <div className="border-b border-[var(--border-default)] px-5 py-3.5">
-            <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">Your Schedule Change Requests</h3>
+          <div className="border-b border-[var(--border-default)] bg-[var(--bg-warm-tint)]/55 px-4 sm:px-5 py-3.5 flex items-center gap-2">
+            <VectorScheduleCal className="h-4 w-4 text-[var(--accent-primary)]" />
+            <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">Schedule Change Requests</h3>
           </div>
           <div className="divide-y divide-[var(--border-default)]">
             {scheduleChangeRequests.map((req) => {
               const vid = videos.find((v) => v.id === req.videoId);
               return (
-                <div key={req.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+                <div key={req.id} className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[13px]">
                   <div className="min-w-0">
-                    <p className="font-medium text-[var(--text-primary)]">{vid?.title ?? 'Video'}</p>
-                    <p className="text-[12px] text-[var(--text-muted)]">
-                      Requested: <span className="tabular-nums font-medium">{formatDateIN(req.requestedDate)}</span>
+                    <p className="font-semibold text-[var(--text-primary)]">{vid?.title ?? 'Video'}</p>
+                    <p className="mt-0.5 text-[12.5px] text-[var(--text-secondary)]">
+                      Requested: <span className="tabular-nums font-medium text-[var(--text-primary)]">{formatDateIN(req.requestedDate)}</span>
                       {req.currentDate ? ` (was ${formatDateIN(req.currentDate)})` : ''} — {req.reason}
                     </p>
                     {req.adminNote && (
-                      <p className="mt-0.5 text-[12px] text-[var(--text-secondary)]">Studio note: {req.adminNote}</p>
+                      <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">Studio note: {req.adminNote}</p>
                     )}
                   </div>
                   <Badge tone={req.status === 'approved' ? 'success' : req.status === 'declined' ? 'danger' : 'warning'}>
@@ -416,8 +446,8 @@ export function PortalCalendarPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setReqVideo(null)} disabled={submitting}>Cancel</Button>
-            <Button variant="primary" type="submit" form="portal-sched-req-form" disabled={submitting}>
-              {submitting ? 'Sending...' : 'Send Request'}
+            <Button variant="primary" type="submit" form="portal-sched-req-form" loading={submitting}>
+              Send Request
             </Button>
           </>
         }
@@ -432,7 +462,7 @@ export function PortalCalendarPage() {
                   const found = schedulableForRequest.find((v) => v.id === e.target.value);
                   if (found) setReqVideo(found);
                 }}
-                className="w-full h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13.5px]"
+                className="w-full h-10 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13.5px] text-[var(--text-primary)]"
               >
                 {schedulableForRequest.map((v) => (
                   <option key={v.id} value={v.id}>{v.title}</option>
@@ -446,7 +476,7 @@ export function PortalCalendarPage() {
           <FieldWrapper id="req-reason" label="Reason / Notes" required>
             <TextArea
               id="req-reason"
-              placeholder="Explain why you'd like to move this upload date..."
+              placeholder="Share why you'd like to move this upload date..."
               value={reqReason}
               onChange={(e) => setReqReason(e.target.value)}
               required

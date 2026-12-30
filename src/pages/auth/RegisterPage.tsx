@@ -2,13 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
-import { AlertCircle, Play, UserPlus } from 'lucide-react';
+import { AlertCircle, UserPlus } from 'lucide-react';
 import { getFirebaseServices } from '../../lib/firebase';
 import { normalizeEmail } from '../../lib/authRules';
 import { Button } from '../../components/ui/Button';
-import { FieldWrapper, TextInput } from '../../components/ui/FormField';
+import { FieldWrapper, PasswordInput, TextInput } from '../../components/ui/FormField';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { AuthBackdrop } from '../../components/auth/AuthBackdrop';
+import { StudioLogoMark } from '../../components/brand/StudioLogo';
 
 export function RegisterPage() {
   const [displayName, setDisplayName] = useState('');
@@ -78,23 +79,24 @@ export function RegisterPage() {
 
   return (
     <AuthBackdrop>
-      <div className="w-full max-w-md card-surface p-6 sm:p-7 space-y-5 shadow-lg">
+      <div className="page-enter w-full max-w-[440px] mx-auto card-surface p-6 sm:p-7 space-y-5 shadow-md">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#2563eb] text-white">
-            <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-          </div>
+          <StudioLogoMark size="sm" />
           <div>
-            <h1 className="text-[18px] font-semibold text-[var(--text-primary)] leading-tight">
+            <h1 className="font-display text-[22px] font-medium tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
               Create account
             </h1>
-            <p className="text-[12.5px] text-[var(--text-muted)] leading-tight">
-              Use the email shared with your studio team
+            <p className="text-[13px] text-[var(--text-muted)] leading-snug mt-0.5">
+              Accounts activate once linked by your studio admin.
             </p>
           </div>
         </div>
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-[8px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] px-3 py-2.5 text-[12.5px] text-[var(--status-danger-text)]">
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-[9px] border border-[#dc2626]/35 bg-[var(--status-danger-bg)] px-3 py-2.5 text-[12.5px] text-[var(--status-danger-text)]"
+          >
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{error}</span>
           </div>
@@ -102,20 +104,50 @@ export function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <FieldWrapper id="reg-name" label="Full Name" required>
-            <TextInput id="reg-name" required autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your full name" />
+            <TextInput
+              id="reg-name"
+              required
+              autoComplete="name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Your full name"
+            />
           </FieldWrapper>
-          <FieldWrapper id="reg-email" label="Email Address" required>
-            <TextInput id="reg-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@channel.com" />
+          <FieldWrapper id="reg-email" label="Email" required>
+            <TextInput
+              id="reg-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@channel.com"
+            />
           </FieldWrapper>
           <FieldWrapper id="reg-pass" label="Password" required>
-            <TextInput id="reg-pass" type="password" required minLength={6} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />
+            <PasswordInput
+              id="reg-pass"
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+            />
           </FieldWrapper>
           <FieldWrapper id="reg-confirm" label="Confirm Password" required>
-            <TextInput id="reg-confirm" type="password" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter password" />
+            <PasswordInput
+              id="reg-confirm"
+              required
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter password"
+            />
           </FieldWrapper>
 
-          <Button type="submit" variant="primary" className="w-full justify-center" loading={busy}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
+          <Button type="submit" variant="primary" className="w-full justify-center h-10 text-[14px]" loading={busy}>
+            <UserPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Create Account
           </Button>
         </form>
@@ -130,7 +162,7 @@ export function RegisterPage() {
 
         <div className="border-t border-[var(--border-default)] pt-4 text-center text-[13px] text-[var(--text-muted)]">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-[var(--accent-primary)] hover:underline">
+          <Link to="/login" className="font-semibold text-[var(--accent-primary)] hover:underline">
             Sign in
           </Link>
         </div>

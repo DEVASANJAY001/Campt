@@ -376,7 +376,7 @@ export function ClientPortalAccessPanel({
         )}
 
         {pendingCandidate && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#2563eb]/30 bg-[var(--accent-soft)]/50 px-3.5 py-2.5 text-[12.5px] text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-[var(--accent-primary)]/30 bg-[var(--accent-soft)]/60 px-3.5 py-2.5 text-[12.5px] text-[var(--text-primary)]">
             <span>
               An existing registered account (<strong>{pendingCandidate.email}</strong>) matches this email! Click <strong>Update Email</strong> and save to auto-link it now.
             </span>

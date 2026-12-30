@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
@@ -16,11 +16,28 @@ export function Modal({ open, onClose, title, description, size = 'md', children
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
 
   // Keep latest onClose without re-running the focus/effect lifecycle on every keystroke
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    setClosing(true);
+    const exitTimer = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+    }, 140);
+    return () => window.clearTimeout(exitTimer);
+  }, [open, rendered]);
 
   useEffect(() => {
     if (!open) return;
@@ -36,6 +53,22 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       if (e.key === 'Escape') {
         e.preventDefault();
         onCloseRef.current();
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusables = panelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -50,7 +83,7 @@ export function Modal({ open, onClose, title, description, size = 'md', children
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   return (
     <div
@@ -60,14 +93,18 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       aria-labelledby="modal-title"
     >
       <div
-        className="fixed inset-0 bg-slate-950/55 backdrop-blur-[1px] transition-opacity"
+        className={cn(
+          'fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]',
+          closing ? 'modal-backdrop-out' : 'modal-backdrop-in',
+        )}
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         ref={panelRef}
         className={cn(
-          'relative z-10 w-full rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-2xl flex flex-col max-h-[90dvh]',
+          'relative z-10 w-full rounded-[14px] border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col max-h-[90dvh]',
+          closing ? 'modal-panel-out' : 'modal-panel-in',
           size === 'lg' ? 'max-w-2xl' : 'max-w-lg',
         )}
       >
@@ -84,7 +121,7 @@ export function Modal({ open, onClose, title, description, size = 'md', children
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-95 transition-all duration-150"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -93,7 +130,7 @@ export function Modal({ open, onClose, title, description, size = 'md', children
         <div className="overflow-y-auto px-5 py-4 flex-1">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-default)] bg-[var(--bg-subtle)]/40 px-5 py-3.5 rounded-b-[12px]">
+          <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-default)] bg-[var(--bg-subtle)]/40 px-5 py-3.5 rounded-b-[14px]">
             {footer}
           </div>
         )}

@@ -1,13 +1,18 @@
-import { Activity, Users, Film, FileText, CreditCard, Settings } from 'lucide-react';
+import { Activity, CreditCard, Settings, Tags } from 'lucide-react';
+import {
+  VectorClientsGroup,
+  VectorFilmCut,
+  VectorInvoiceRupee,
+} from '../brand/StudioIcons';
 import { formatRelativeTime } from '../../lib/dates';
 import type { ActivityLog } from '../../types/domain';
 
 const ENTITY_ICON: Record<ActivityLog['entityType'], typeof Activity> = {
-  client: Users,
-  video: Film,
-  invoice: FileText,
+  client: VectorClientsGroup as unknown as typeof Activity,
+  video: VectorFilmCut as unknown as typeof Activity,
+  invoice: VectorInvoiceRupee as unknown as typeof Activity,
   payment: CreditCard,
-  service: FileText,
+  service: Tags,
   settings: Settings,
 };
 
@@ -29,7 +34,7 @@ export function ActivityFeed({ logs }: { logs: ActivityLog[] }) {
             const Icon = ENTITY_ICON[entry.entityType] ?? Activity;
             return (
               <li key={entry.id} className="flex items-start gap-3 px-5 py-3">
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-warm-tint)] border border-[var(--border-default)] text-[var(--accent-primary)]">
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">

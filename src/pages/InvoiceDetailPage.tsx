@@ -8,11 +8,11 @@ import {
   Send,
   CreditCard,
   XCircle,
-  Play,
   Plus,
   FileText,
   Lock,
 } from 'lucide-react';
+import { StudioLogoMark } from '../components/brand/StudioLogo';
 import { useDataStore } from '../store/dataStore';
 import { getEffectiveInvoiceStatus } from '../store/selectors';
 import { computeInvoicePaymentSummary } from '../lib/billingRules';
@@ -204,9 +204,7 @@ export function InvoiceDetailPage() {
       <article className="card-surface p-6 sm:p-8 space-y-6">
         <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[var(--border-default)] pb-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[9px] bg-[#2563eb] text-white">
-              <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-            </div>
+            <StudioLogoMark size="md" />
             <div>
               <h2 className="text-[19px] font-semibold text-[var(--text-primary)]">{bizName}</h2>
               {bizAddress && <p className="text-[12.5px] text-[var(--text-muted)] max-w-sm">{bizAddress}</p>}
