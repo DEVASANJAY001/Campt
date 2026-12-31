@@ -386,7 +386,7 @@ export function DashboardPage() {
           </button>
         </div>
 
-        <div className="card-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-default)] overflow-hidden">
+        <div className="card-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 overflow-hidden">
           {[
             {
               label: 'Received This Month',
@@ -423,14 +423,20 @@ export function DashboardPage() {
               to: '/videos?status=published',
               dotColor: 'var(--status-success-dot)',
             },
-          ].map((item) => {
+          ].map((item, idx) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.label}
                 type="button"
                 onClick={() => navigate(item.to)}
-                className="flex items-center justify-between gap-2.5 px-4 py-3.5 text-left hover:bg-[var(--bg-warm-tint)]/75 active:bg-[var(--bg-subtle)]/70 transition-all duration-150 group"
+                className={`flex items-center justify-between gap-2.5 px-4 py-3.5 text-left hover:bg-[var(--bg-warm-tint)]/75 active:bg-[var(--bg-subtle)]/70 transition-all duration-150 group border-[var(--border-default)] ${
+                  idx % 2 !== 0 ? 'border-l sm:border-l-0' : ''
+                } ${idx >= 2 ? 'border-t sm:border-t-0' : ''} ${
+                  idx % 3 !== 0 ? 'sm:border-l lg:border-l-0' : ''
+                } ${idx >= 3 ? 'sm:border-t lg:border-t-0' : ''} ${
+                  idx > 0 ? 'lg:border-l' : ''
+                } ${idx === 4 ? 'col-span-2 sm:col-span-1' : ''}`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">

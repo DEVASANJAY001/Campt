@@ -245,7 +245,7 @@
 }
 
 .page-enter {
-  animation: page-enter 220ms var(--ease-spring) both;
+  animation: page-enter 220ms var(--ease-spring) backwards;
 }
 
 /* Modals, dialogs & popovers */
@@ -290,7 +290,7 @@
 }
 
 .modal-panel-in {
-  animation: modal-panel-in 220ms var(--ease-spring) both;
+  animation: modal-panel-in 220ms var(--ease-spring) backwards;
   box-shadow: var(--shadow-modal);
 }
 
@@ -311,7 +311,7 @@
 }
 
 .popover-in {
-  animation: popover-in 170ms var(--ease-spring) both;
+  animation: popover-in 170ms var(--ease-spring) backwards;
   box-shadow: var(--shadow-popover);
 }
 
@@ -339,7 +339,7 @@
 }
 
 .toast-in {
-  animation: toast-in 240ms var(--ease-spring) both;
+  animation: toast-in 240ms var(--ease-spring) backwards;
 }
 
 .toast-out {
@@ -423,7 +423,7 @@
 }
 
 .auth-modal-in {
-  animation: auth-modal-in 220ms var(--ease-spring) both;
+  animation: auth-modal-in 220ms var(--ease-spring) backwards;
 }
 
 @keyframes drawer-slide-in {
@@ -455,7 +455,7 @@
 }
 
 .drawer-slide-in {
-  animation: drawer-slide-in 240ms var(--ease-spring) both;
+  animation: drawer-slide-in 240ms var(--ease-spring) backwards;
 }
 
 .drawer-slide-out {

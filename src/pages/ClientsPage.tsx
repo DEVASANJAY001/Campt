@@ -161,29 +161,29 @@ export function ClientsPage() {
       )}
 
       {/* Compact Summary Strip */}
-      <div className="card-surface grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[var(--border-default)] overflow-hidden">
-        <div className="px-4 py-3.5">
+      <div className="card-surface grid grid-cols-2 lg:grid-cols-4 overflow-hidden">
+        <div className="px-4 py-3.5 border-[var(--border-default)]">
           <div className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-success-dot)]" aria-hidden="true" />
             <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Active Clients</p>
           </div>
           <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">{activeCount}</p>
         </div>
-        <div className="px-4 py-3.5">
+        <div className="px-4 py-3.5 border-l border-[var(--border-default)]">
           <div className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning-dot)]" aria-hidden="true" />
             <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Inactive / Paused</p>
           </div>
           <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">{inactiveCount}</p>
         </div>
-        <div className="px-4 py-3.5">
+        <div className="px-4 py-3.5 border-t lg:border-t-0 lg:border-l border-[var(--border-default)]">
           <div className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-neutral-dot)]" aria-hidden="true" />
             <p className="text-[11.5px] font-medium text-[var(--text-muted)]">Archived</p>
           </div>
           <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">{archivedCount}</p>
         </div>
-        <div className="px-4 py-3.5 bg-[var(--bg-warm-tint)]/75 flex items-start justify-between gap-2">
+        <div className="px-4 py-3.5 border-t border-l lg:border-t-0 border-[var(--border-default)] bg-[var(--bg-warm-tint)]/75 flex items-start justify-between gap-2">
           <div>
             <p className="text-[11.5px] font-medium text-[var(--accent-soft-text)]">Active Monthly Retainer</p>
             <p className="mt-1 text-[21px] font-semibold tabular-nums text-[var(--text-primary)]">

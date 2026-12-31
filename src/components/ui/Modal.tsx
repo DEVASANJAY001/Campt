@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
@@ -13,6 +14,7 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, description, size = 'md', children, footer }: ModalProps) {
+  const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -85,16 +87,16 @@ export function Modal({ open, onClose, title, description, size = 'md', children
 
   if (!rendered) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
     >
       <div
         className={cn(
-          'fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]',
+          'fixed inset-0 bg-[#1c1917]/55 dark:bg-[#0c0a09]/70 backdrop-blur-[2px]',
           closing ? 'modal-backdrop-out' : 'modal-backdrop-in',
         )}
         onClick={onClose}
@@ -103,14 +105,14 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       <div
         ref={panelRef}
         className={cn(
-          'relative z-10 w-full rounded-[14px] border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col max-h-[90dvh]',
+          'relative z-10 w-full rounded-[14px] border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)]',
           closing ? 'modal-panel-out' : 'modal-panel-in',
           size === 'lg' ? 'max-w-2xl' : 'max-w-lg',
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-default)] px-5 py-4">
           <div className="min-w-0">
-            <h2 id="modal-title" className="text-[16px] font-semibold text-[var(--text-primary)] leading-snug">
+            <h2 id={titleId} className="text-[16px] font-semibold text-[var(--text-primary)] leading-snug">
               {title}
             </h2>
             {description && (
@@ -127,14 +129,15 @@ export function Modal({ open, onClose, title, description, size = 'md', children
           </button>
         </div>
 
-        <div className="overflow-y-auto px-5 py-4 flex-1">{children}</div>
+        <div className="overflow-y-auto px-5 py-4 flex-1 min-h-0">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-default)] bg-[var(--bg-subtle)]/40 px-5 py-3.5 rounded-b-[14px]">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--border-default)] bg-[var(--bg-subtle)]/40 px-5 py-3.5 rounded-b-[14px]">
             {footer}
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -215,7 +215,7 @@ export function VideosPage() {
       </div>
 
       {/* Live Video Statistics Strip */}
-      <div className="card-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-default)] overflow-hidden">
+      <div className="card-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 overflow-hidden">
         {[
           { label: 'Total Videos', value: stats.total, key: 'all', dot: 'var(--accent-primary)' },
           { label: 'Editing', value: stats.editing, key: 'editing', dot: 'var(--status-info-dot)' },
@@ -223,14 +223,20 @@ export function VideosPage() {
           { label: 'Revision Requested', value: stats.revisionRequested, key: 'revision_requested', dot: 'var(--status-danger-dot)' },
           { label: 'Approved', value: stats.approved, key: 'approved', dot: 'var(--accent-secondary)' },
           { label: 'Published', value: stats.published, key: 'published', dot: 'var(--status-success-dot)' },
-        ].map((item) => {
+        ].map((item, idx) => {
           const isSelected = statusFilter === item.key;
           return (
             <button
               key={item.key}
               type="button"
               onClick={() => setStatusFilter(item.key)}
-              className={`px-4 py-3.5 text-left transition-all duration-150 hover:bg-[var(--bg-warm-tint)]/75 ${
+              className={`px-4 py-3.5 text-left transition-all duration-150 hover:bg-[var(--bg-warm-tint)]/75 border-[var(--border-default)] ${
+                idx % 2 !== 0 ? 'border-l sm:border-l-0' : ''
+              } ${idx >= 2 ? 'border-t sm:border-t-0' : ''} ${
+                idx % 3 !== 0 ? 'sm:border-l lg:border-l-0' : ''
+              } ${idx >= 3 ? 'sm:border-t lg:border-t-0' : ''} ${
+                idx > 0 ? 'lg:border-l' : ''
+              } ${
                 isSelected
                   ? 'bg-[var(--bg-warm-tint)] shadow-[inset_0_-2px_0_0_var(--accent-primary)]'
                   : ''
